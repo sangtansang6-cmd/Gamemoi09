@@ -1,0 +1,56 @@
+name: Import Tuyen Quang City V20.0.2
+on:
+  push:
+    branches: [main]
+    paths:
+      - game-source.part01
+      - game-source.part02
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: import-game-source
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify and extract archive
+        id: extract
+        shell: bash
+        run: |
+          if [[ ! -f game-source.part01 || ! -f game-source.part02 ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Both archive parts are required."
+            exit 0
+          fi
+          cat game-source.part01 game-source.part02 > "$RUNNER_TEMP/game.zip"
+          echo "4c502f13037ec47221d6d463aaeadc679457b29c6520d56cee993bedb64ce2e2  $RUNNER_TEMP/game.zip" | sha256sum -c -
+          python - "$RUNNER_TEMP/game.zip" <<'PY'
+          import sys, zipfile, pathlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert len(z.infolist()) == 106 and z.testzip() is None
+              for item in z.infolist():
+                  p = pathlib.PurePosixPath(item.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '.git' not in p.parts
+                  assert not pathlib.Path(item.filename).exists(), f"Existing path: {item.filename}"
+              z.extractall('.')
+          PY
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Commit complete source
+        if: steps.extract.outputs.ready == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm game-source.part01 game-source.part02
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('README.md')
+          p.write_text(p.read_text().replace('Trạng thái ban đầu: chưa nhập mã nguồn game.', 'Trạng thái: đã giải nén 106 tệp nguồn V20.0.2 từ ZIP có SHA-256 đã xác minh.'))
+          PY
+          git add -A
+          git commit -m "Import complete Tuyen Quang City V20.0.2 source"
+          git push origin HEAD:main
