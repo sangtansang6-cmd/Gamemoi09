@@ -8,4 +8,4 @@ Tải hai phần `game-source.part01` và `game-source.part02` từ cuộc trò 
 
 Sau khi giải nén đầy đủ, `index.html` là điểm vào của game; `tests/regression.mjs` là bộ kiểm thử và `MASTER-ROADMAP.txt` là lộ trình. Không đăng công khai các tài nguyên 3D bên thứ ba khi chưa xác nhận quyền phân phối; xem `assets/PREMIUM-LICENSES.txt` trong bộ nguồn.
 
-Trạng thái ban đầu: chưa nhập mã nguồn game.
+Trạng thái: đã giải nén 106 tệp nguồn V20.0.2 từ ZIP có SHA-256 đã xác minh.

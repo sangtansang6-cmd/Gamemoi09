@@ -1,0 +1,12 @@
+{
+  "name": "Tuyên Quang City V20.0.2",
+  "short_name": "TQ City",
+  "description": "Thế giới mở Tuyên Quang chạy trên trình duyệt.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#101d28",
+  "theme_color": "#121c25"
+}

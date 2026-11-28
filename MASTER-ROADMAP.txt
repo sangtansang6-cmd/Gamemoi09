@@ -1,0 +1,355 @@
+# **LỘ TRÌNH PHÁT TRIỂN TUYÊN QUANG CITY — MASTER ROADMAP**
+
+Từ phiên bản hiện tại **V15.5 Taxi Complete đến V30.0 Final Edition**.
+
+Mục tiêu là xây dựng một game nhập vai thế giới mở mang phong cách Việt Nam, lấy cảm hứng từ Rio Rise, có thành phố chân thực, nền kinh tế, phương tiện, nghề nghiệp, bất động sản và hệ thống tương tác NPC chuyên sâu.
+
+Đây là lộ trình đề xuất đầy đủ để triển khai lần lượt, không phải những chức năng đã hoàn thành.
+
+## **Giai đoạn 1 — V16: Hoàn thiện cuộc sống cá nhân**
+
+| Phiên bản | Nội dung nâng cấp                             |
+| --------- | --------------------------------------------- |
+| V15.5     | Taxi Complete — Đã triển khai                 |
+| V15.6     | Gara riêng, chìa khóa, cửa nhà đóng mở        |
+| V15.7     | Mua bán nhà, chung cư, biệt thự, nội thất     |
+| V15.8     | Xưởng độ xe chuyên sâu, thay từng phụ kiện 3D |
+| V15.9     | Tối ưu đồ họa, RAM, GPU và FPS                |
+| V16.0     | Kiểm thử tổng thể Realistic World             |
+
+## **Giai đoạn 2 — V17: Đồ họa thế hệ mới**
+
+| Phiên bản | Nội dung nâng cấp                      |
+| --------- | -------------------------------------- |
+| V16.1     | Texture mặt đường, vỉa hè chân thực    |
+| V16.2     | Kiến trúc nhà phố Việt Nam             |
+| V16.3     | Vật liệu kính, kim loại, gỗ, bê tông   |
+| V16.4     | Cây xanh, hoa, cỏ, cảnh quan           |
+| V16.5     | Ánh sáng mặt trời và bóng đổ           |
+| V16.6     | Mưa, sương mù, mặt đường ướt           |
+| V16.7     | Đèn đường, biển hiệu, ánh sáng ban đêm |
+| V16.8     | Sông, hồ, mặt nước và phản chiếu       |
+| V16.9     | Camera điện ảnh, chế độ chụp ảnh       |
+| V17.0     | Next Generation Graphics Edition       |
+
+## **Giai đoạn 3 — V18: Phương tiện chuyên nghiệp**
+
+| Phiên bản | Nội dung nâng cấp                         |
+| --------- | ----------------------------------------- |
+| V17.1     | Làm lại mô hình AB 160 chi tiết cao       |
+| V17.2     | Làm lại Wave 110                          |
+| V17.3     | Làm lại Vision 110                        |
+| V17.4     | Bổ sung Exciter, Winner, SH, Vario        |
+| V17.5     | Bổ sung Mercedes, BMW, Porsche, Audi      |
+| V17.6     | Nội thất ô tô và camera góc nhìn thứ nhất |
+| V17.7     | Hoạt ảnh mở cửa, cốp và lên xuống xe      |
+| V17.8     | Đồng hồ tốc độ, đèn và âm thanh động cơ   |
+| V17.9     | Vật lý bánh xe, giảm xóc, hệ thống phanh  |
+| V18.0     | Ultimate Vehicles Edition                 |
+
+## **Giai đoạn 4 — V19: Nhân vật và NPC**
+
+| Phiên bản | Nội dung nâng cấp                         |
+| --------- | ----------------------------------------- |
+| V18.1     | Nhân vật 3D chất lượng cao                |
+| V18.2     | Khuôn mặt, kiểu tóc và tùy chỉnh nhân vật |
+| V18.3     | Hoạt ảnh đi bộ, chạy, ngồi                |
+| V18.4     | Hoạt ảnh điều khiển phương tiện           |
+| V18.5     | Hoạt ảnh cầm đồ vật và sử dụng vật phẩm   |
+| V18.6     | NPC có nhà ở và nơi làm việc              |
+| V18.7     | NPC tự tìm đường trong thành phố          |
+| V18.8     | Hội thoại đa nhánh theo tình huống        |
+| V18.9     | Tình bạn, danh tiếng và quan hệ xã hội    |
+| V19.0     | Living People Edition                     |
+
+## **Giai đoạn 5 — V20: Thành phố mở rộng**
+
+| Phiên bản | Nội dung nâng cấp                    |
+| --------- | ------------------------------------ |
+| V19.1     | Khu trung tâm hành chính             |
+| V19.2     | Khu đô thị cao cấp                   |
+| V19.3     | Khu chung cư và dân cư               |
+| V19.4     | Trung tâm thương mại                 |
+| V19.5     | Khu công nghiệp                      |
+| V19.6     | Bến xe, nhà ga                       |
+| V19.7     | Khu du lịch sinh thái                |
+| V19.8     | Làng quê và nông trại                |
+| V19.9     | Đường liên huyện, cầu lớn, đường đèo |
+| V20.0     | Mega City Edition                    |
+
+## **Giai đoạn 6 — V21: Nghề nghiệp**
+
+| Phiên bản | Nội dung nâng cấp                         |
+| --------- | ----------------------------------------- |
+| V20.1     | Nghề tài xế taxi                          |
+| V20.2     | Nghề giao hàng                            |
+| V20.3     | Nghề lái xe tải                           |
+| V20.4     | Nghề tài xế xe buýt                       |
+| V20.5     | Nghề thợ sửa xe                           |
+| V20.6     | Nghề nhân viên showroom                   |
+| V20.7     | Nghề đầu bếp, phục vụ nhà hàng            |
+| V20.8     | Nghề nông nghiệp                          |
+| V20.9     | Cấp bậc, kinh nghiệm, lương và thăng chức |
+| V21.0     | Career Life Edition                       |
+
+## **Giai đoạn 7 — V22: Kinh tế và kinh doanh**
+
+| Phiên bản | Nội dung nâng cấp                   |
+| --------- | ----------------------------------- |
+| V21.1     | Hệ thống giá cả theo cung cầu       |
+| V21.2     | Ngân hàng và cây ATM                |
+| V21.3     | Mua bán phương tiện cũ              |
+| V21.4     | Mua bán và cho thuê bất động sản    |
+| V21.5     | Sở hữu siêu thị                     |
+| V21.6     | Sở hữu nhà hàng, quán cà phê        |
+| V21.7     | Sở hữu showroom và xưởng độ         |
+| V21.8     | Tuyển dụng nhân viên NPC            |
+| V21.9     | Quản lý doanh thu, tồn kho, chi phí |
+| V22.0     | Business Empire Edition             |
+
+Toàn bộ nền kinh tế sử dụng tiền ảo trong game, không yêu cầu giao dịch tiền thật.
+
+## **Giai đoạn 8 — V23: Nội thất và công trình**
+
+| Phiên bản | Nội dung nâng cấp                  |
+| --------- | ---------------------------------- |
+| V22.1     | Nội thất nhà phố                   |
+| V22.2     | Nội thất biệt thự cao cấp          |
+| V22.3     | Chung cư, thang máy và hành lang   |
+| V22.4     | Siêu thị có kệ hàng thực tế        |
+| V22.5     | Nhà hàng, quán ăn, quán cà phê     |
+| V22.6     | Showroom ô tô cao cấp              |
+| V22.7     | Xưởng độ và gara chuyên nghiệp     |
+| V22.8     | Khách sạn và khu nghỉ dưỡng        |
+| V22.9     | Tùy chỉnh và bố trí nội thất tự do |
+| V23.0     | Interactive Buildings Edition      |
+
+## **Giai đoạn 9 — V24: Hệ thống giao thông**
+
+| Phiên bản | Nội dung nâng cấp                     |
+| --------- | ------------------------------------- |
+| V23.1     | Xe NPC tự tìm đường                   |
+| V23.2     | Xe NPC chuyển làn và nhường đường     |
+| V23.3     | Taxi thông minh thế hệ mới            |
+| V23.4     | Xe buýt và trạm chờ                   |
+| V23.5     | Bãi đỗ xe thông minh                  |
+| V23.6     | Biển báo và vạch kẻ đường             |
+| V23.7     | Giao thông theo giờ cao điểm          |
+| V23.8     | Công trình đường bộ và tuyến thay thế |
+| V23.9     | Trung tâm điều phối giao thông        |
+| V24.0     | Smart Traffic Edition                 |
+
+## **Giai đoạn 10 — V25: Cốt truyện và giải trí**
+
+| Phiên bản | Nội dung nâng cấp               |
+| --------- | ------------------------------- |
+| V24.1     | Cốt truyện khởi nghiệp          |
+| V24.2     | Cốt truyện phát triển sự nghiệp |
+| V24.3     | Cốt truyện xây dựng gia sản     |
+| V24.4     | Nhiệm vụ NPC đa nhánh           |
+| V24.5     | Hoạt động khám phá thành phố    |
+| V24.6     | Lễ hội Thành Tuyên              |
+| V24.7     | Sân bóng và khu thể thao        |
+| V24.8     | Triển lãm xe và sự kiện xe      |
+| V24.9     | Nhiệm vụ theo mùa và thành tích |
+| V25.0     | Endless Life Edition            |
+
+## **Giai đoạn 11 — V26: Công nghệ AI NPC**
+
+| Phiên bản | Nội dung nâng cấp                 |
+| --------- | --------------------------------- |
+| V25.1     | Bộ nhớ NPC nâng cao               |
+| V25.2     | Tính cách riêng từng NPC          |
+| V25.3     | Hội thoại thích ứng theo ngữ cảnh |
+| V25.4     | NPC lập lịch sinh hoạt động       |
+| V25.5     | NPC phản ứng với môi trường       |
+| V25.6     | Hệ thống tin nhắn thông minh      |
+| V25.7     | Cuộc gọi và hội thoại giọng nói   |
+| V25.8     | AI tạo nhiệm vụ có kiểm soát      |
+| V25.9     | Tối ưu AI cục bộ và tùy chọn API  |
+| V26.0     | Intelligent World Edition         |
+
+## **Giai đoạn 12 — V27: Multiplayer Online**
+
+| Phiên bản | Nội dung nâng cấp                           |
+| --------- | ------------------------------------------- |
+| V26.1     | Máy chủ và tài khoản người chơi             |
+| V26.2     | Cơ sở dữ liệu trực tuyến                    |
+| V26.3     | Đồng bộ vị trí và nhân vật                  |
+| V26.4     | Đồng bộ phương tiện                         |
+| V26.5     | Chat và danh sách bạn bè                    |
+| V26.6     | Đi taxi cùng người chơi khác                |
+| V26.7     | Làm việc cùng nhau                          |
+| V26.8     | Giao dịch tài sản trong game                |
+| V26.9     | Báo cáo vi phạm, kiểm duyệt, chống gian lận |
+| V27.0     | Multiplayer Roleplay Edition                |
+
+## **Giai đoạn 13 — V28: Hệ thống quản trị**
+
+| Phiên bản | Nội dung nâng cấp                    |
+| --------- | ------------------------------------ |
+| V27.1     | Trang Admin                          |
+| V27.2     | Quản lý tài khoản                    |
+| V27.3     | Quản lý phương tiện                  |
+| V27.4     | Quản lý bất động sản                 |
+| V27.5     | Quản lý cửa hàng và kinh tế          |
+| V27.6     | Công cụ tạo nhiệm vụ                 |
+| V27.7     | Công cụ chỉnh sửa bản đồ             |
+| V27.8     | Quản lý sự kiện                      |
+| V27.9     | Nhật ký hệ thống, sao lưu và bảo mật |
+| V28.0     | Professional Server Edition          |
+
+## **Giai đoạn 14 — V29: Tối ưu đa nền tảng**
+
+| Phiên bản | Nội dung nâng cấp                |
+| --------- | -------------------------------- |
+| V28.1     | Tối ưu Safari iPhone             |
+| V28.2     | Tối ưu Android                   |
+| V28.3     | Tối ưu máy tính                  |
+| V28.4     | Hệ thống LOD nâng cao            |
+| V28.5     | Nén texture và mô hình GLB       |
+| V28.6     | Tải bản đồ theo khu vực          |
+| V28.7     | Đồ họa tự điều chỉnh theo FPS    |
+| V28.8     | PWA và chế độ ngoại tuyến        |
+| V28.9     | Đóng gói ứng dụng iOS và Android |
+| V29.0     | Cross Platform Edition           |
+
+## **Giai đoạn 15 — V30: Hoàn thiện và phát hành**
+
+| Phiên bản | Nội dung nâng cấp        |
+| --------- | ------------------------ |
+| V29.1     | Rà soát toàn bộ mã nguồn |
+| V29.2     | Kiểm định đồ họa         |
+| V29.3     | Kiểm định vật lý         |
+| V29.4     | Kiểm định nhiệm vụ       |
+| V29.5     | Kiểm định nền kinh tế    |
+| V29.6     | Kiểm định bảo mật        |
+| V29.7     | Alpha Testing            |
+| V29.8     | Beta Testing             |
+| V29.9     | Release Candidate        |
+| V30.0     | Final Ultimate Edition   |
+
+# **Mục tiêu hình ảnh cuối cùng**
+
+[Saigon Props and Buildings - Arma Reforger Workshop](https://images.openai.com/static-rsc-4/8ynjiSBtMFBnxKekerZfgTnRwxW6hcgpaWG2Zea_i09nzRnCMapEHaL6lbNF0yuKrOwbWRGJLSFMHqOGzq8QvgRykXhwpPW0kytk8Z8P1V5dfUdo4iR92BY12fZx1VZhjvi0LJ99ysmitt0MowVccMoPwDIBYAbfcQlS9JMtSyU?purpose=inline)
+
+[MCD AUTO — Gebrauchtwagen garantiert und geprüft](https://images.openai.com/static-rsc-4/LDhsBf0L_ff1ULiC56mFTc-nC1KGafUAWBaY8hH9bRBW8OyyLmNrDZiZF5GDQJFmYLW_HxF-kS86wnLGmqB9v9zUbwDhreh_FqcqrrE2Lot3K5UwOa7tYbWdGS9zWDjhm6BSpKg0HtpB6v3dHTeJM5fouSmyJIv3DNMOZUGmIf8?purpose=inline)
+
+[Peaceful villa, Location: Phu Quoc, Viet Nam :: Behance](https://images.openai.com/static-rsc-4/Bbx7gRZItu_P7_ABADZFlAQpfm8lVVV0hhCSjmnHBLGCTk7_bodDlg89azRFmfjllcbIfv-40EsEkHcCnDMxf12W0EtGo8cu549_jnTUp2mwd7LqIQU3qdKBlVH59db9x-z7gMM6_ipJEjP3ND5bx6GcFxIcatD-gBKUZZxkSfI?purpose=inline)
+
+16
+
+Hình ảnh tham khảo mục tiêu đồ họa, không phải ảnh gameplay hiện tại.
+
+# **Nguyên tắc bắt buộc cho mọi phiên bản**
+
+- Không viết lại game từ đầu.
+- Bảo toàn dữ liệu, tài sản, phương tiện và chức năng cũ.
+- Điện thoại chủ yếu dùng để liên lạc, GPS và gọi taxi.
+- Mua bán, làm việc, giao dịch phải đến địa điểm và tương tác với NPC.
+- Chức năng phải hoạt động thực sự, không tạo nút giả.
+- Ưu tiên trải nghiệm Safari iPhone.
+- Kiểm thử hồi quy sau mỗi bản nâng cấp.
+- Xuất mã nguồn ZIP, Web Build và báo cáo kỹ thuật.
+- Không tự ý sử dụng credits trả phí.
+- Không tuyên bố hoàn thành chức năng chưa được kiểm chứng.
+
+# **Tiến độ tổng thể**
+
+Lộ trình từ V15.5 đến V30.0
+
+# **145 bản nâng cấp tiếp theo**
+
+**V16**
+
+Cuộc sống cá nhân
+
+Đang triển khai
+
+**V17**
+
+Đồ họa
+
+Dự kiến
+
+**V18**
+
+Phương tiện
+
+Dự kiến
+
+**V19**
+
+Nhân vật và NPC
+
+Dự kiến
+
+**V20**
+
+Thành phố
+
+Dự kiến
+
+**V21**
+
+Nghề nghiệp
+
+Dự kiến
+
+**V22**
+
+Kinh doanh
+
+Dự kiến
+
+**V23**
+
+Nội thất
+
+Dự kiến
+
+**V24**
+
+Giao thông
+
+Dự kiến
+
+**V25**
+
+Cốt truyện
+
+Dự kiến
+
+**V26**
+
+AI
+
+Dự kiến
+
+**V27**
+
+Multiplayer
+
+Dự kiến
+
+**V28**
+
+Quản trị
+
+Dự kiến
+
+**V29**
+
+Đa nền tảng
+
+Dự kiến
+
+**V30**
+
+Phát hành chính thức
+
+Dự kiến
+
+**Phiên bản tiếp theo: V15.6 — Smart Home & Private Garage.**
+
+Từ bây giờ có thể lấy lộ trình này làm chuẩn phát triển. Những giai đoạn AI, multiplayer và ứng dụng native sẽ cần thêm hạ tầng máy chủ, tài nguyên 3D, công cụ build và kiểm thử thiết bị thật; chưa thể đảm bảo tất cả đều miễn phí. V30.0 là mốc hoàn thiện dự kiến của dự án.

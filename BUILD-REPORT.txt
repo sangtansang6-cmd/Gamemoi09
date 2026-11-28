@@ -1,0 +1,76 @@
+TUYÊN QUANG CITY V20.0.2 — AB 160 REFERENCE EDITION
+Nền tảng: V20.0.1. Chỉnh riêng mô hình AB theo ảnh xe đỏ rượu người dùng cung cấp, ngoài lộ trình V21.
+
+THAY ĐỔI
+- Thay các mặt cắt dàn áo, vỏ đầu, kính đầu, đuôi, hầm giữa và ốp dưới bằng hình học có mặt vát; thân xe gọn hơn; yên đen nâng nhẹ phía sau; giữ điểm tiếp xúc tay và chân nhân vật, ID, tốc độ mô phỏng và trục bánh.
+- Không tạo hai gương, chân gương trên AB; giữ nguyên gương các xe khác. Đổi viền mâm sang bạc hai bên, vật liệu sơn bóng ánh kim, tem 160 hình học đặt ở thân trước (đã sửa chiều chữ), chỉnh tay dắt, viền đầu, ốp chân, vỏ truyền động, đường may, vị trí đồng hồ và giá đỡ biển số.
+- Bốn xi nhan được chiếu lên thân, chỉnh cụm đèn hậu; giữ 7 màu RGB, hai mắt cú và hiệu ứng backfire ảo. Không đổi cơ chế vật lý hoặc dữ liệu lưu, các mẫu xe khác, nhà và công trình. Không đổi Katana/VIP10 từ bản trước (vật phẩm trang trí).
+- AB: 138 mesh, 87.384 tam giác trước VFX; kích thước bao 0,717 × 1,294 × 2,072 m. Thay phiên bản và bộ đệm PWA. Biệt thự GLB SHA-256: 2c7045da5c77137eec3dd0fe0385738236424fbca12014252434b7080be77d79.
+
+KIỂM THỬ
+- 81 tệp JS/MJS qua node --check; 58 dòng PASS, mã thoát 0.
+- 10 chi tiết hai bên được kiểm tra; 14 trạng thái đèn/tư thế; bốn xi nhan; mô hình không gương chỉ áp dụng AB. Giữ kiểm thử hồi quy điểm tiếp xúc, RGB, xe và dữ liệu lưu.
+- Ảnh xem trước dựng CPU trực tiếp từ mô hình Three.js, chưa phải ảnh WebGL gameplay. Bản này không sử dụng mô hình CAD/GLB xe thật, vẫn còn khác rõ ảnh mẫu; không tuyên bố đạt chất lượng ảnh thật. Chưa đo FPS/RAM hoặc kiểm thử Safari iPhone, chưa triển khai URL. Quyền phân phối thương mại các mô hình ô tô cũ vẫn cần xác minh.
+- Bước tiếp theo: V20.1 Professional Taxi Driver theo MASTER ROADMAP.
+
+NHẬT KÝ KIỂM THỬ
+PASS townhouses: 13 blocks, 8774 parts, 274 illuminated panes
+PASS save, property, owned vehicles, race records
+PASS taxi plan and one-time payment
+PASS closed circuit checkpoints
+PASS surfaces
+PASS cache assets present
+PASS architectural material assignment: {"concrete":2427,"glass":596,"metal":4902,"wood":575}
+PASS deterministic textures, material reuse, quality switching, shader hook and PWA integration
+PASS nature placement, instancing, quality natureCounts, streaming and PWA: {"stats":{"trees":105,"species":[28,34,43],"patches":76,"instances":4723},"natureCounts":{"low":1556,"medium":2713,"high":3987,"ultra":4723},"batches":188}
+PASS solar cycle (1440 minutes), weather attenuation, quality, local shadow matrices, indoor/night disable, caster filtering and PWA
+PASS V16.6: wet/dry transitions, fog, 168 sites, rain geometry 4 levels, indoor masking, ripple shader hook, shared surface wetness, cache integration
+PASS V16.7: 102 unique lamp sites, mixed tints, two reused point lights, 0/12/24/36 halos, wet boost, twilight, indoor mask, local camera tracking, signs and PWA
+PASS save center and service worker cache names match
+PASS V16.8: five water sites, safe bounds, four quality settings, dynamic uniforms, visibility, fog and PWA
+PASS V16.9: seven modes, three shots, five FOV levels, roll bounds, grid, speed, direction handoff, normalized movement, save and PWA integration
+PASS V17.0 AB: five tail meshes, four signals, two owl projectors, seven colors, brake override, three flame layers, shared exhaust event, other bikes unaffected
+PASS V17.1: 22 named refinements, valid geometry, wheel/steering attachment, speed texture updates only on changed km/h, AB effects and isolation
+PASS V17.2: 39 new named meshes, 93 total meshes, 41098 triangles, finite geometry, steering/wheel attachments, visible dashboard, speed update and isolation
+PASS V17.3: 29 new named meshes, 95 total meshes, 37814 triangles, finite geometry, steering/wheel attachments, visible dashboard, speed update and isolation
+PASS V17.4 exciter: 107 meshes, 44770 triangles, NPC catalog, purchase, dashboard, paint, accessories, audio, garage and save
+PASS V17.4 winner: 107 meshes, 44770 triangles, NPC catalog, purchase, dashboard, paint, accessories, audio, garage and save
+PASS V17.4 sh: 110 meshes, 41774 triangles, NPC catalog, purchase, dashboard, paint, accessories, audio, garage and save
+PASS V17.4 vario: 110 meshes, 41774 triangles, NPC catalog, purchase, dashboard, paint, accessories, audio, garage and save
+PASS V17.5 amg: 156 meshes, 24364 triangles, four wheels, eight lamps, preview, purchase, audio, paint, repair, garage and save
+PASS V17.5 m4: 144 meshes, 25252 triangles, four wheels, eight lamps, preview, purchase, audio, paint, repair, garage and save
+PASS V17.5 gt3: 135 meshes, 23936 triangles, four wheels, eight lamps, preview, purchase, audio, paint, repair, garage and save
+PASS V17.5 r8: 126 meshes, 23984 triangles, four wheels, eight lamps, preview, purchase, audio, paint, repair, garage and save
+PASS V17.5 total: 97536 triangles across four distinct meshes, 18 vehicles, 17 paints
+PASS V17.6 cockpit: 79 meshes, four palettes, speed digits, steering, indicators, brake, camera transform and PWA
+PASS V17.7: six procedural cars, twelve hinged doors, six rear deck panels, closed/open world transforms, car/bike boarding, stationary guard, UI and PWA wiring
+PASS V17.8: 18 voice profiles, 1458 telemetry states, 7 RGB colors, brake override, start/stop/shift and remote audio graph (mock), HUD and PWA wiring
+PASS V17.8 cockpit RPM bar uses telemetry instead of speed
+PASS V17.9: 18 models, 3 wetness levels, 48600 simulation steps, mass/condition, grip, brake cap, steering decay, suspension bounds, HUD/cache integration
+PASS V18.0: six per-bike RGB preferences, reload/migration, owned-vehicle isolation, seven bike disposal checks (760 geometries, 292 materials, 15 textures)
+PASS V18.1 NPC: 50 meshes, 9124 triangles (including hidden variants), 13 named detail meshes, appearance, outfit and 8 poses
+PASS V18.1 player: 55 meshes, 59200 triangles (including hidden variants), 6 named detail meshes, appearance, outfit and 8 poses
+PASS V18.1: 960 pose steps, 105 meshes, 68324 triangles across two rigs, bike IK finite, NPC shirt animation retained
+PASS V18.2: 1728 appearance combinations on two real Three.js rigs, 15 outfits, six hair styles/colors/accessories, four eye colors, purchase/re-equip/insufficient funds, legacy and malformed saves, NPC UI wiring
+PASS V18.3: 2520 pose steps at 30/60/120 Hz, zero-displacement idle, displacement phase invariance, pose recovery after bike IK, player and imported clip wiring
+V18.4 contact max errors: bike hands 0.0092m, feet 0.0000m, cockpit hands 0.0000m
+PASS V18.4: 540 driver animation steps; 7 bike rigs, rotating cockpit grips, foot anchors, bank/steering transforms and visibility wiring
+PASS V18.5: 14 props, 41 meshes, 280 hand attachment steps; food consumption, ownership, cancellation, save migration and action wiring
+PASS V18.6: 38880 appointment samples, 9 residents, 7 phases, real map anchors, deferred relocation, three counter shifts and save compatibility
+PASS V18.7: 45 appointment routes, 15117 walking steps, 156 crossing entries, max path 282.5m; red/green signals, blockers and alternate route
+PASS V18.8: 2268 dialogue nodes, bounded history, legacy migration, mission gating and repeat prevention
+PASS V18.9: 72 unique social actions, 9 residents, repeat/remote/empty-gift rejection, 0/5/10% discounts, exact debit, receipt validation and save round-trip
+PASS V19.0: 376 schedule/dialogue/save assertions, invalid resident and mission IDs, social score bounds, save clock and interaction guard wiring
+PASS V19.1: 2 civic lots, 162 static parts, 57 illuminated parts, 19 colliders, 2 signs, 8 taxi/GPS route cases, 4 parking bays, 480 fountain frames and interaction wiring
+PASS V19.2: 102 static parts, 24 illuminated parts, 20 colliders, 8 taxi/GPS routes, 5 housing choices, purchase/lock/style/garage/sale/save, 4 streetwear outfits and trim
+PASS V19.3: 332 static parts, 122 illuminated parts, 10 colliders, 8 parking markings, 8 taxi/GPS routes, 96 floor access cases, new property purchase/lock/style/garage/sale/save
+PASS V19.4: 112 GLB meshes, fitted dimensions 15.80 x 2.10 x 15.77 m, lazy loading and safe fallback; 65 mall parts, 47 lights, two shop transactions and save roundtrips, 12 taxi/GPS routes
+PASS V19.5: 172 industrial parts, 21 lights, 7 colliders, 3 signs, 12 GPS/taxi routes; four career stages, remote/vehicle/indoor rejection, exact salary and save roundtrip
+PASS V19.6: 73 terminal parts, 12 lights, 18 colliders, 8 GPS/taxi routes, 2 B01 directions, 1000 motion steps, ticket access and fixed fare, ready/riding/arrived restoration and duplicate payment rejection
+PASS V19.7: 52 architecture parts, 6 illuminated details, 14 colliders, 12 GPS/taxi routes, 480 waterfall frames, three discoveries, mission reward and save roundtrip
+PASS V19.8: 3 crops, 3 plots, 600 growth frames, 72 instanced crops, 8 GPS/taxi routes, plant/water/rain/harvest/market, local access, repeat rejection, 98 gross game currency and save roundtrip
+PASS V19.9: 180 m extension, 14 new road nodes, 16 road edges, 90 static parts, 26 lights, 28 colliders, 346 terrain strips, 4 signs, 56 chunks, 976 road clearance samples, 16 GPS/taxi cases, 2372 taxi motion steps, four discoveries and save roundtrip
+House GLB fallback: test offline
+PASS V20.0: 206 map colliders in 382 cells, 13224 collision comparisons, 44 GPS destinations, 130 taxi routes, 600 stable streaming updates, four offline GLB headers and SHA256, retry and safe fallback
+PASS V20.0.1: 138 AB meshes, 87384 triangles, 24 HD parts, 7 light states, 24 resolution cases, 26 decorative gallery meshes and stable vehicle ID
+PASS V20.0.2: AB dimensions 0.717 x 1.294 x 2.072 m, 2 mirrors omitted on AB only, 10 paired detail meshes, 4 integrated signals, 14 pose/light states
