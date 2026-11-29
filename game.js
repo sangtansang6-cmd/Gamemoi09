@@ -69,7 +69,7 @@ import {createSolarRig,structuralCaster,markActorShadows} from './lighting.js';
 import {createWeatherRig} from './weather.js';
 import {CINEMA_SHOTS,PHOTO_LENSES,PHOTO_SPEEDS,createPhotoSettings,photoAction,shotPose,directionAngles,lensFov,stepLens,freeMove} from './cinematic-camera.js';
 import {attachABEffects,updateABEffects,hasABEffects,vehicleLampList,attachImportedABFlash,updateImportedABFlash,disposeImportedABFlash} from './ab-premium-fx.js';
-const BUILD_ID='V19.8-BIKE-ULTRA';
+const BUILD_ID='V19.8.2-VISION-RECOVERY';
 const abBackfire=createBackfireSequencer();
 const lampCache=new WeakMap();
 const nature=createNature(T);
@@ -919,6 +919,7 @@ async function loadSelectedVehicle(index) {
     if(bikeRider.rig.helmet)bikeRider.rig.helmet.visible=true;dressCharacter(bikeRider.rig,outfits[profile.outfit]);customizeCharacter(bikeRider.rig,profile.appearance);bikeRider.root.visible=false;
     applyVehiclePaint();applyBikeAccessory(T,root,accessoryStyle(profile,index));applyBikeExtras(T,root,extraAccessoryState(profile,index));attachABEffects(T,root);
     // Use the existing model until a licensed, compatible replacement has loaded.
+    if(new URLSearchParams(location.search).get('safe')==='1'||(models[index].kind==='vision'&&new URLSearchParams(location.search).get('vision')==='stock'))return;
     try {const source=await assetManager.load('bike-'+models[index].kind);if(token!==vehicleLoadToken)return;const imported=prepareImportedBike(T,source,models[index]);
       car.remove(root);disposeDisplay(root);
       car.add(imported.root);playerCar.loaded=imported.root;playerCar.wheels=imported.wheels;applyVehiclePaint();if(supportsAB160Look(imported.root)){applyBikeAccessory(T,imported.root,accessoryStyle(profile,index));applyBikeExtras(T,imported.root,extraAccessoryState(profile,index));}applyVehicleLights();
@@ -1008,7 +1009,7 @@ function equip(index) {
   profile.car=index;
   const custom=customStyle(profile,index);if(custom)profile.vehicle.paint=custom.paint;
   applyVehiclePaint();
-  loadSelectedVehicle(index);
+  loadSelectedVehicle(index).catch(error=>{console.warn('Vehicle fallback:',error.message);});
   saveGame();
 }
 const importedABDashboards = new WeakMap();
@@ -1026,7 +1027,7 @@ function equipAppearance(kind,index) {
   saveGame();
 }
 applyCharacterAppearance();
-if(['http:','https:'].includes(globalThis.location?.protocol)) loadCharacterAsset();
+if(['http:','https:'].includes(globalThis.location?.protocol)&&new URLSearchParams(location.search).get('safe')!=='1') loadCharacterAsset();
 
 const courses={
   courier:[
