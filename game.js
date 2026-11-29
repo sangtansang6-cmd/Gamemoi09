@@ -21,7 +21,7 @@ import {SAVE_KEY, BACKUP_KEY, CORRUPT_KEY, migrateSave, serializeSave, defaultPr
 import {createQuality, sampleFps, pixelRatioFor, nextMode, QUALITY_LEVELS,frameLimit,nextFrameLimit,renderDeadline,abPreviewRatio} from './quality.js';
 import {buildStreet} from './street.js';
 import {OUTFITS, SKIN_TONES, HAIR_COLORS, HAIR_STYLES, ACCESSORIES, EYE_COLORS, acquireOutfit, buildCharacter, dressCharacter, customizeCharacter, poseCharacter, poseBikeRider, poseCockpitDriver, cockpitArmsOnly, advanceGaitPhase, locomotionPose, POSES} from './character.js';
-import {createAssetManager,cloneRiggedScene} from './asset-system.js';
+import {createAssetManager,cloneRiggedScene,loadAB160Bytes} from './asset-system.js';
 import {createLiveWorld,updateLiveWorld,nextWeather,weatherLabel,worldLighting,formatClock,phaseAt,snapshotWorldSettings} from './world-system.js';
 import {createAudioEngine,vehicleVoiceId,createBackfireSequencer} from './audio-engine.js';
 import {stepVehicleSpeed} from './drive-dynamics.js';
@@ -38,7 +38,7 @@ import {CAMERA_MODES,CAMERA_NAMES,detached,safeFraction,spatialMix,smoothFactor}
 import {createVisualDistrict,pilotBuilding} from './visual-v9.js';
 import {createRebornArt,TOUR_STOPS,tourProgress,visitTour} from './reborn.js';
 import {createScenicWorld} from './scenic-v11.js';
-import {humanoidBoneNames,humanoidClipNames,readCustomModel,inspectGLB,compatibility} from './model-studio-core.js';
+import {humanoidBoneNames,humanoidClipNames} from './model-studio-core.js';
 import {BIKE_SPECS,NEW_BIKE_SPECS,buildVietnamBike,poseVietnamBike,prepareImportedBike,updateABDashboard,updateWaveDashboard,updateVisionDashboard} from './vietnam-bikes.js';
 import {SUPERCAR_SPECS,LUXURY_CAR_SPECS,buildSupercar,poseSupercar} from './supercars.js';
 import {SPECTRAL_SPEC,loadSpectralSource,prepareSpectral} from './spectral.js';
@@ -1459,11 +1459,9 @@ function closeShowroomView(){const old=showroomView;if(!old)return;showroomView=
 function setShowroomCamera(v){v.camera.aspect=Math.max(.35,innerWidth/Math.max(1,innerHeight));v.camera.updateProjectionMatrix();const p=orbitPose(v.focusRadius??v.radius,v.yaw,v.pitch,v.zoom);const t=v.target??new T.Vector3();v.camera.position.set(p.x+t.x,p.y+t.y,p.z+t.z);v.camera.lookAt(t);v.dirty=true;}
 // V16: independently parse the saved model, so preview disposal cannot affect the live car.
 async function loadABShowroomModel(m){
- const entry=await readCustomModel('bike-ab');
- if(!entry?.buffer)return null;
- const errors=compatibility(inspectGLB(entry.buffer),'bike-ab');if(errors.length)throw Error(errors.join('; '));
+ const bytes=await loadAB160Bytes();if(!bytes)return null;
  const {GLTFLoader}=await import('./addons/loaders/GLTFLoader.js');
- const gltf=await new GLTFLoader().parseAsync(entry.buffer,'');
+ const gltf=await new GLTFLoader().parseAsync(bytes,'');
  try{return prepareImportedBike(T,gltf.scene,m).root;}catch(e){disposeDisplay(gltf.scene);throw e;}
 }
 function setABShowroomFocus(v,key){
