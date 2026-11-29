@@ -40,6 +40,22 @@ export function exhaustState(id,{speed=0,maxSpeed=20,throttle=0,driving=true}={}
  const rpm=idle+(redline-idle)*rev,frequency=Math.max(18,rpm/60*order);
  return {rpm,frequency,gear:gear+1,cvt:gears===0,revRatio:clamp01(rpm/redline),cutoff:cutoff*(.42+1.35*rev+.85*load),gain:driving?(.057+.084*load+.022*ratio):0,bass:driving?bass*(.44+.56*load):0,air:driving?air*(.18+.82*load):0,harmonics};
 }
+// V14: game-only AB sound envelope; telemetry RPM stays unchanged.
+export function abAudioFrame(base, input={}, previous=null) {
+  const clamp=(x,min,max)=>Math.max(min,Math.min(max,Number.isFinite(x)?x:min));
+  const time=Number.isFinite(input.time)?input.time:0,active=Boolean(input.driving);
+  const valid=previous&&Number.isFinite(previous.time)&&time>=previous.time&&time-previous.time<=.5&&previous.active===active;
+  const dt=valid?clamp(time-previous.time,0,.1):0;
+  const target=active?clamp(input.throttle,0,1):0;
+  const old=valid?clamp(previous.load,0,1):0;
+  const load=valid?old+(target-old)*(1-Math.exp(-dt/(target>old?.085:.22))):target;
+  const ratio=clamp(Math.abs(Number.isFinite(input.speed)?input.speed:0)/Math.max(1,Number.isFinite(input.maxSpeed)?input.maxSpeed:20),0,1);
+  const coasting=active?(1-load)*ratio:0;
+  const idle=active?(1-ratio)*(1-load):0;
+  const flutter=1+idle*(.018*Math.sin(time*13)+.009*Math.sin(time*29));
+  const state={time,load,active};
+  return {state,frequency:Math.max(18,base.frequency*flutter),cutoff:clamp(base.cutoff*(.82+.30*load+.13*coasting),180,5200),gain:active?clamp(base.gain*(.84+.14*load+.10*coasting),0,.17):0,bass:active?clamp(base.bass*(.93+.14*idle),0,.29):0,air:active?clamp(base.air*(.72+.23*load+.22*coasting),0,.075):0,attack:load>.15?.085:.15,release:coasting>.15?.19:.24};
+}
 export function exhaustWave(id){
  const h=(VOICES[id]||VOICES.comet)[4], [formant,texture,irregular]=COLORS[id]||COLORS.comet;
  const real=new Float32Array(25),imag=new Float32Array(25);
@@ -93,12 +109,12 @@ export function engineEvent(previous,next){if(!next||!previous||previous.id!==ne
 export function createAudioEngine() {
   let context=null,master=null,engine=null,engineGain=null,engineFilter=null,engineBass=null,bassGain=null,airGain=null,voiceId=null,voiceWaves=new Map(),rainGain=null,windGain=null,nextDrum=0,beat=0,trafficBus=null,riverBus=null,drumBus=null,nextStep=0,muted=false;
   const backfire=createBackfireSequencer(),popBuffers=new Map(),activePops=new Set();
-  let remoteEngine=null,remoteFilter=null,remoteBus=null,lastDrive=null;
+  let remoteEngine=null,remoteFilter=null,remoteBus=null,lastDrive=null,abAudioMemory=null;
   const activeTransients=new Set();
   function stopTransients(){for(const o of activeTransients){try{o.stop(context.currentTime);}catch{}}activeTransients.clear();}
-  function engineTransient(kind,frequency,t){
-    const osc=context.createOscillator(),gain=context.createGain();const duration=kind==='start'?.38:kind==='stop'?.26:.12;
-    osc.type=kind==='shift'?'triangle':'sawtooth';osc.frequency.setValueAtTime(Math.max(22,frequency*(kind==='start'?.45:1)),t);
+  function engineTransient(kind,frequency,t,id){
+    const osc=context.createOscillator(),gain=context.createGain();const duration=id==='ab'?(kind==='start'?.48:kind==='stop'?.30:.12):(kind==='start'?.38:kind==='stop'?.26:.12);
+    osc.type=kind==='shift'||id==='ab'?'triangle':'sawtooth';osc.frequency.setValueAtTime(Math.max(22,frequency*(kind==='start'?.45:1)),t);
     osc.frequency.exponentialRampToValueAtTime(Math.max(18,frequency*(kind==='start'?1.15:kind==='stop'?.25:.65)),t+duration);
     gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(kind==='shift'?.025:.055,t+.025);gain.gain.exponentialRampToValueAtTime(.001,t+duration);
     osc.connect(gain).connect(master);activeTransients.add(osc);osc.onended=()=>{activeTransients.delete(osc);osc.disconnect();gain.disconnect();};osc.start(t);osc.stop(t+duration+.01);
@@ -144,13 +160,14 @@ export function createAudioEngine() {
     const popEnabled=!muted&&context.state==='running'&&driving&&vehicleId==='ab';
     if(!popEnabled)stopPops();
     const pop=backfireEvent===undefined?backfire.update({time:t,vehicleId,driving,throttle,speed,maxSpeed,enabled:popEnabled}):backfireEvent;if(popEnabled&&pop)playPop(pop);
-    const voice=exhaustState(vehicleId,{speed,maxSpeed,throttle,driving});
+    const base=exhaustState(vehicleId,{speed,maxSpeed,throttle,driving});
+    let voice=base;if(vehicleId==='ab'){const frame=abAudioFrame(base,{time:t,speed,maxSpeed,throttle,driving},abAudioMemory);abAudioMemory=frame.state;voice={...base,...frame};}else abAudioMemory=null;
     const current={id:vehicleId,running:driving,gear:voice.gear,cvt:voice.cvt};
-    if(!muted&&context.state==='running'&&lastDrive&&lastDrive.id===vehicleId){const event=engineEvent(lastDrive,current);if(event)engineTransient(event,voice.frequency,t);}
+    if(!muted&&context.state==='running'){const event=lastDrive?.id===vehicleId?engineEvent(lastDrive,current):vehicleId==='ab'&&driving?'start':null;if(event)engineTransient(event,voice.frequency,t,vehicleId);}
     lastDrive=current;
     const remoteRatio=clamp01(Math.abs(trafficSpeed)/9);remoteEngine.frequency.setTargetAtTime(44+remoteRatio*65,t,.18);remoteFilter.frequency.setTargetAtTime(280+remoteRatio*350,t,.2);mix(remoteBus,clamp01(traffic)*(.025+.035*remoteRatio),trafficPan,t);
-    engine.frequency.setTargetAtTime(voice.frequency,t,throttle>.15?.085:.23);
-    engineBass.frequency.setTargetAtTime(Math.max(12,voice.frequency*.5),t,throttle>.15?.11:.24);
+    engine.frequency.setTargetAtTime(voice.frequency,t,vehicleId==='ab'?(throttle>.15?voice.attack:voice.release):(throttle>.15?.085:.23));
+    engineBass.frequency.setTargetAtTime(Math.max(12,voice.frequency*.5),t,vehicleId==='ab'?(throttle>.15?voice.attack+.025:voice.release):(throttle>.15?.11:.24));
     engineFilter.frequency.setTargetAtTime(voice.cutoff,t,.12);
     engineGain.gain.setTargetAtTime(voice.gain,t,.10);bassGain.gain.setTargetAtTime(voice.bass,t,.13);airGain.gain.setTargetAtTime(voice.air,t,.16);
     rainGain.gain.setTargetAtTime(ambience.rain*.16*(indoors?.16:1),t,.5);
@@ -161,6 +178,6 @@ export function createAudioEngine() {
     if(!muted&&festival>.04&&context.state==='running'&&t>=nextDrum){const accents=[1,.48,.75,.45,1,.68,.52,.78],accent=accents[beat++%accents.length];const osc=context.createOscillator(),g=context.createGain();osc.type='sine';osc.frequency.setValueAtTime(155+accent*35,t);osc.frequency.exponentialRampToValueAtTime(52,t+.15);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.24*festival*accent,t+.009);g.gain.exponentialRampToValueAtTime(.001,t+.22);osc.connect(g).connect(drumBus.gain);osc.start(t);osc.stop(t+.24);osc.onended=()=>{osc.disconnect();g.disconnect();};nextDrum=t+.28;}
 
   }
-  function setMuted(value) {muted=Boolean(value);if(muted){stopPops();stopTransients();lastDrive=null;}if(master&&context) master.gain.setTargetAtTime(muted?0:.36,context.currentTime,.08);}
+  function setMuted(value) {muted=Boolean(value);if(muted){stopPops();stopTransients();lastDrive=null;abAudioMemory=null;}if(master&&context) master.gain.setTargetAtTime(muted?0:.36,context.currentTime,.08);}
   return {unlock,update,setMuted,get ready(){return context?.state==='running';}};
 }
