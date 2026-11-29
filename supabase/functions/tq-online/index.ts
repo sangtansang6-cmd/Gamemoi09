@@ -5,7 +5,7 @@ const validCode=(s:unknown)=>typeof s==='string'&&/^[0-9A-F]{8}$/.test(s);
 const validToken=(s:unknown)=>typeof s==='string'&&/^[a-f0-9]{48}$/.test(s);
 Deno.serve(async(req)=>{
  const action=new URL(req.url).pathname.split('/').filter(Boolean).at(-1);
- if(action==='health'&&req.method==='GET')return reply({online:true,protocol:2});
+ if(action==='health'&&req.method==='GET')return reply({online:true,protocol:3,course:'straight10000',distance:10000});
  if(req.method!=='POST')return reply({error:'Method not allowed'},405);
  if(req.headers.get('sec-fetch-site')==='cross-site')return reply({error:'Origin not allowed'},403);
  if(!action||!['create','join','sync','leave','race-start'].includes(action))return reply({error:'Không tìm thấy'},404);
@@ -23,7 +23,7 @@ Deno.serve(async(req)=>{
    let pose=null;
    if(action==='sync'||action==='race-start'){
      const q=p.pose;
-     if(!q||!['city','race','hidden'].includes(q.zone)||!['walk','bike','car'].includes(q.mode)||![q.x,q.y,q.z,q.yaw].every(Number.isFinite)||Math.abs(q.x)>3000||Math.abs(q.z)>3000||Math.abs(q.y)>100||Math.abs(q.yaw)>1e6)return reply({error:'Trạng thái không hợp lệ'},400);
+     if(!q||!['city','race','race10','hidden'].includes(q.zone)||!['walk','bike','car'].includes(q.mode)||![q.x,q.y,q.z,q.yaw].every(Number.isFinite)||Math.abs(q.x)>3000||Math.abs(q.z)>(q.zone==='race10'?5200:3000)||Math.abs(q.y)>100||Math.abs(q.yaw)>1e6)return reply({error:'Trạng thái không hợp lệ'},400);
      pose={zone:q.zone,mode:q.mode,x:q.zone==='hidden'?0:q.x,y:q.zone==='hidden'?0:q.y,z:q.zone==='hidden'?0:q.z,yaw:q.zone==='hidden'?0:Math.atan2(Math.sin(q.yaw),Math.cos(q.yaw))};
    }
    // Internal service credential never sent to a player or logged.
