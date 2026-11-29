@@ -1,0 +1,14 @@
+# Online beta: one instance, no paid resources or external database.
+services:
+  - type: web
+    name: tuyen-quang-city-online
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm run test:online
+    startCommand: npm start
+    healthCheckPath: /api/online/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
