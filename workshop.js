@@ -40,7 +40,7 @@ export function recolorAB160Pixels(data,color){
  return data;
 }
 const abPaintCache=new WeakMap();
-export function disposeImportedABLook(root){const state=abPaintCache.get(root);if(state){state.variant?.dispose();abPaintCache.delete(root);}}
+export function disposeImportedABLook(root){const state=abPaintCache.get(root);if(state){for(const m of state.paint)if(m.map===state.variant){m.map=state.baseMap;m.needsUpdate=true;}state.variant?.dispose();abPaintCache.delete(root);}}
 export function supportsAB160Look(root){return Boolean(root?.userData?.imported&&root.userData.kind==='ab'&&root.getObjectByName('AB160_Body_Static')&&root.getObjectByName('AB160_Front_Rim_Polished')&&root.getObjectByName('AB160_Shock_L_Coil'));}
 export function applyImportedABLook(T,root,look,color,stockPaint=false){
  if(!supportsAB160Look(root))return false;
