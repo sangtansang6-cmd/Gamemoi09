@@ -1,7 +1,7 @@
 // Same-origin room client. No account, public chat, location data or saved-progress transfer.
 export function createOnlineClient({fetcher=globalThis.fetch,onChange=()=>{}}={}){
- let session=null,players=[],count=0,status='offline',busy=false,requesting=false,lastPoll=-Infinity,epoch=0,failures=0;
- const snapshot=()=>({room:session?.room??null,id:session?.id??null,players,count,status,busy});
+ let session=null,players=[],count=0,status='offline',busy=false,requesting=false,lastPoll=-Infinity,epoch=0,failures=0,race=null;
+ const snapshot=()=>({room:session?.room??null,id:session?.id??null,players,count,status,busy,race});
  const emit=()=>onChange(snapshot());
  async function request(action,payload){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6500);
@@ -20,18 +20,29 @@ export function createOnlineClient({fetcher=globalThis.fetch,onChange=()=>{}}={}
    session={room:result.room,token:result.token,id:result.id};epoch++;count=1;players=[];failures=0;lastPoll=-Infinity;status='connected';return snapshot();
   }catch(e){status='offline';throw e;}finally{busy=false;emit();}
  }
- function reset(){epoch++;session=null;players=[];count=0;status='offline';requesting=false;emit();}
+ function reset(){epoch++;session=null;players=[];race=null;count=0;status='offline';requesting=false;emit();}
  async function leave(){const old=session;reset();if(old)try{await request('leave',{room:old.room,token:old.token});}catch{}}
- function tick(time,pose){
+ function acceptRace(raw){
+  if(!raw||typeof raw.id!=='string'||!Number.isFinite(raw.startMs)||!Number.isFinite(raw.serverMs)||!Array.isArray(raw.participants)||!Array.isArray(raw.results)){race=null;return;}
+  const localStartMs=race?.id===raw.id?race.localStartMs:Date.now()+raw.startMs-raw.serverMs;
+  race={id:raw.id,localStartMs,participants:raw.participants.filter(Number.isSafeInteger).slice(0,8),results:raw.results.filter(x=>Number.isSafeInteger(x.id)&&Number.isFinite(x.ms)&&x.ms>=0&&x.ms<=180000).slice(0,8)};
+ }
+ async function startRace(pose){
+  if(!session||busy||requesting)throw Error('Đang đồng bộ, hãy thử lại.');
+  const current=session,generation=epoch;requesting=true;
+  try{const result=await request('race-start',{room:current.room,token:current.token,pose});if(generation===epoch){acceptRace(result.race);emit();}return snapshot();}
+  finally{if(generation===epoch)requesting=false;}
+ }
+ function tick(time,pose,report={}){
   if(!session||requesting||time-lastPoll<750)return;
   const current=session,generation=epoch;requesting=true;lastPoll=time;
-  request('sync',{room:current.room,token:current.token,pose}).then(result=>{
+  request('sync',{room:current.room,token:current.token,pose,round:report.round??null,finished:report.finished===true}).then(result=>{
    if(generation!==epoch)return;
    players=Array.isArray(result.players)?result.players.filter(p=>Number.isSafeInteger(p.id)&&p.id!==current.id&&['city','race','hidden'].includes(p.zone)&&[p.x,p.y,p.z,p.yaw].every(Number.isFinite)).slice(0,7):[];
-   count=Math.max(1,Math.min(8,Number(result.count)||1));status='connected';failures=0;emit();
+   count=Math.max(1,Math.min(8,Number(result.count)||1));acceptRace(result.race);status='connected';failures=0;emit();
   }).catch(e=>{if(generation!==epoch)return;if(e.status===400||e.status===403){reset();return;}status='reconnecting';players=[];if(++failures>=6)reset();else emit();}).finally(()=>{if(generation===epoch)requesting=false;});
  }
- return {enter,leave,tick,snapshot};
+ return {enter,leave,tick,snapshot,startRace};
 }
 // Lightweight independent avatars and vehicle silhouettes; no gameplay collisions.
 export function createPeerDisplay(T,scene){
