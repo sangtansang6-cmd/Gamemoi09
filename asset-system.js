@@ -46,25 +46,29 @@ export function createAssetManager({manifestUrl = 'assets/manifest.json', onStat
   }
 
   async function loader() {
-    if (!loaderPromise) loaderPromise = import('./addons/loaders/GLTFLoader.js').then(({GLTFLoader}) => new GLTFLoader());
+    if (!loaderPromise) loaderPromise = import('./addons/loaders/GLTFLoader.js').then(({GLTFLoader}) => new GLTFLoader()).catch(error=>{loaderPromise=null;throw error;});
     return loaderPromise;
   }
 
   async function load(id) {
     if (cache.has(id)) return cache.get(id);
     const promise = (async () => {
-      const list = (await manifest()).assets;
-      const asset = list.find(item => item.id === id);
-      const optionalBike=id.startsWith('bike-');
-      if (!asset&&!optionalBike) throw new Error(`asset not declared: ${id}`);
-      if (asset&&!['glb', 'gltf'].includes(asset.format)) throw new Error(`asset is not a model: ${id}`);
+      // V17: saved local models are independent of the network manifest.
       onStatus('loading', id);
-      const gltfLoader = await loader();
-      let gltf, customLoaded=false;
+      let gltf, customLoaded=false, asset=null;
       const custom=await readCustomModel(id);
-      if(custom?.buffer){try{const info=inspectGLB(custom.buffer);if(compatibility(info,id).length)throw Error('Model incompatible');gltf=await gltfLoader.parseAsync(custom.buffer,'');customLoaded=true;}catch(e){console.warn('Custom model rejected; bundled asset used:',e.message);}}
-      if(!gltf&&!asset)throw new Error('Chưa có GLB thay thế');
-      if(!gltf)gltf=await new Promise((resolve, reject) => gltfLoader.load(asset.path, resolve, undefined, reject));
+      if(custom?.buffer){try{
+        const info=inspectGLB(custom.buffer);
+        if(compatibility(info,id).length)throw Error('Model incompatible');
+        gltf=await (await loader()).parseAsync(custom.buffer,'');customLoaded=true;
+      }catch(e){console.warn('Custom model rejected; bundled asset used:',e.message);}}
+      if(!gltf){
+        const list=(await manifest()).assets;asset=list.find(item=>item.id===id);
+        if(!asset)throw Error(id.startsWith('bike-')?'Chưa có GLB thay thế':'asset not declared: '+id);
+        if(!['glb','gltf'].includes(asset.format))throw Error('asset is not a model: '+id);
+        const gltfLoader=await loader();
+        gltf=await new Promise((resolve,reject)=>gltfLoader.load(asset.path,resolve,undefined,reject));
+      }
       gltf.scene.userData.animations=gltf.animations;
       gltf.scene.userData.customAsset=customLoaded || Boolean(asset?.sha256);
       onStatus('ready', id);
