@@ -1,7 +1,7 @@
 // V19: fictional collectible props and abstract light-target arcade.
 export const ARCADE_ITEMS=Object.freeze([
  Object.freeze({id:'katana',label:'Katana Hắc Ngân · Trưng bày',price:850,color:0xd8e1e7,action:'Chọn ánh bạc',description:'Vỏ đen bóng, viền bạc, hoa văn vàng và dây đeo trang trí.'}),
- Object.freeze({id:'vip10',label:'VIP 10 Black Gold · Đạo cụ ảo',price:1500,color:0xe6bd63,action:'Chọn ánh vàng',description:'Vật phẩm gaming đen vàng với lõi pha lê và biểu tượng X.'})
+ Object.freeze({id:'vip10',label:'VIP 10 Green Pulse · Đạo cụ ảo',price:1500,color:0x79ed54,action:'Chọn ánh xanh',description:'Đạo cụ gaming đen xanh lá, viền ánh sáng và lõi pha lê.'})
 ]);
 export const arcadeItem=id=>ARCADE_ITEMS.find(x=>x.id===id);
 export function normalizeArcade(raw){
