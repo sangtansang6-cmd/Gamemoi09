@@ -27,14 +27,15 @@ export function buildHeldProps(T){const group=new T.Group(),props={};group.name=
    const end=s(body,0x889ca7,0,.64,0,.032,.034,.024);end.material=silver;
    const strap=part(body,ring,0x695849,.038,.39,0,.035,.05,.025);strap.rotation.y=Math.PI/2;
   }
-  else if(id==='vip10'){// Nonfunctional fantasy gaming collectible.
-   const obsidian=new T.MeshPhysicalMaterial({color:0x151c27,roughness:.26,metalness:.48,clearcoat:.8});
-   const gold=new T.MeshStandardMaterial({color:0xe1b95b,metalness:.7,roughness:.3});
-   const base=new T.Mesh(new T.DodecahedronGeometry(.105,0),obsidian);base.position.y=.09;base.scale.set(1,1.15,.72);g.add(base);
-   for(const z of [-.063,.063]){const rim=new T.Mesh(new T.TorusGeometry(.074,.008,8,32),gold);rim.position.set(0,.09,z);g.add(rim);
-   for(const angle of [-Math.PI/4,Math.PI/4]){const mark=b(g,0xe6bd63,0,.09,z*1.12,.018,.088,.006);mark.rotation.z=angle;mark.material=gold;}}
-   const gem=new T.Mesh(new T.OctahedronGeometry(.042),new T.MeshStandardMaterial({color:0xffd986,emissive:0xca8d25,emissiveIntensity:.5,metalness:.3,roughness:.24}));gem.position.set(0,.09,-.085);g.add(gem);
-   const pedestal=b(g,0xe6bd63,0,-.027,0,.11,.028,.075);pedestal.material=gold;
+  else if(id==='vip10'){// Abstract collectible, with green decorative lighting.
+   const obsidian=new T.MeshPhysicalMaterial({color:0x111a20,roughness:.31,metalness:.45,clearcoat:.7});
+   const lime=new T.MeshStandardMaterial({color:0x75ed48,emissive:0x2b9815,emissiveIntensity:.48,roughness:.32,metalness:.25});
+   const base=new T.Mesh(new T.DodecahedronGeometry(.11,0),obsidian);base.position.y=.10;base.scale.set(1,1.35,.75);g.add(base);
+   for(const z of [-.068,.068]){const rim=new T.Mesh(new T.TorusGeometry(.078,.009,8,32),lime);rim.position.set(0,.10,z);g.add(rim);
+   for(const angle of [-Math.PI/4,Math.PI/4]){const mark=b(g,0x75ed48,0,.10,z*1.13,.017,.085,.006);mark.rotation.z=angle;mark.material=lime;}}
+   const gem=new T.Mesh(new T.OctahedronGeometry(.042),lime);gem.position.set(0,.10,-.092);g.add(gem);
+   for(const x of [-.086,.086]){const line=b(g,0x75ed48,x,.10,0,.009,.095,.028);line.material=lime;}
+   const pedestal=b(g,0x172c28,0,-.028,0,.115,.028,.08);pedestal.material=obsidian;
   }
   else if(id==='phone'){b(g,0x232a35,0,.035,0,.075,.145,.012);b(g,0x69b4d1,0,.035,-.007,.064,.122,.003);b(g,0x111820,0,.09,-.009,.022,.007,.003);}
   else if(id==='carKey'||id==='homeKey'){part(g,ring,0xbac4cd,0,.018,0,.022,.022,.022);b(g,id==='carKey'?0x20272f:0xba9c59,0,-.025,0,.036,.052,.015);b(g,0xc5b8a1,0,-.067,0,.012,.057,.009);b(g,0xc5b8a1,.01,-.08,0,.022,.009,.009);}
