@@ -7,10 +7,11 @@
 <label for="file">Chọn bản thu MP3, WAV hoặc M4A</label><input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a">
 <label for="credit">Nguồn / quyền sử dụng</label><input id="credit" maxlength="300" placeholder="Ví dụ: tên tác giả, CC0"><small>Tối đa 4 MiB, thời lượng từ 0,04 đến 30 giây. Chỉ nhập âm thanh bạn có quyền sử dụng.</small>
 <audio id="preview" controls preload="none"></audio><button id="save">Kiểm tra và lưu bản thu</button><button id="remove">Xóa bản thu của vị trí này</button><p id="status" role="status" aria-live="polite">Chưa chọn file.</p>
-</section><section><h2>Trạng thái bộ âm thanh</h2><ul id="list"></ul><p>Vị trí chưa có bản thu sẽ sử dụng âm thanh có sẵn của game. Quay lại game và tải lại trang sau khi lưu.</p></section>
+</section><section><h2>Tách 3 tiếng backfire từ bản thu</h2><p>Nhập bản thu có sẵn, hệ thống đề xuất 3 đoạn ngắn. Nghe và chỉnh vị trí cắt trước khi lưu vào game.</p><button id="fetchReal">Nạp bản thu CC0 từ SFX Free</button><p><a href="https://sfxfree.com/sound/fs-705363-backfiring-motorbike-pass" target="_blank" rel="noopener noreferrer">Nghe hoặc tải bản thu gốc nếu trình duyệt chặn tải tự động</a> · mudflea2, CC0, xe máy chưa rõ mẫu.</p><button id="splitReal">Tách từ tệp đã chọn phía trên</button><div id="realClips" hidden></div><button id="saveReal" disabled>Lưu cả 3 đoạn đã nghe</button><p id="realStatus" role="status"></p></section><section><h2>Trạng thái bộ âm thanh</h2><ul id="list"></ul><p>Vị trí chưa có bản thu sẽ sử dụng âm thanh có sẵn của game. Quay lại game và tải lại trang sau khi lưu.</p></section>
 <section><h2>Nguồn âm thanh tham khảo</h2><p><a href="https://bigsoundbank.com/motorcycle-s0281.html" target="_blank" rel="noopener noreferrer">Motorcycle — BigSoundBank (CC0)</a> · <a href="https://sfxfree.com/sound/fs-705363-backfiring-motorbike-pass" target="_blank" rel="noopener noreferrer">Backfiring Motorbike Pass — SFX Free (CC0)</a></p><small>Đây là bản thu xe máy, chưa xác nhận đúng Air Blade 160.</small></section>
 </main><script type="module">
-import {AB_AUDIO_SLOTS,AB_AUDIO_MAX_BYTES,readABAudio,saveABAudio,removeABAudio} from './audio-engine.js';
+import {AB_AUDIO_SLOTS,AB_AUDIO_MAX_BYTES,readABAudio,saveABAudio,removeABAudio,saveABBackfirePack} from './audio-engine.js';
+import {backfireCandidates,encodeBackfireClip} from './ab-backfire-clip.js';
 const $=id=>document.getElementById(id);
 const names={idle:'Garanti',start:'Khởi động',stop:'Tắt máy','backfire-1':'Backfire 1','backfire-2':'Backfire 2','backfire-3':'Backfire 3'};
 let url=null,busy=false;
@@ -24,6 +25,33 @@ $('slot').onchange=()=>select().catch(fail);
 $('file').onchange=()=>{const f=$('file').files[0];if(!f){preview(null);return;}if(!f.size||f.size>AB_AUDIO_MAX_BYTES){$('file').value='';preview(null);status('File không hợp lệ hoặc lớn hơn 4 MiB.');return;}preview(f);status('Nghe thử trước khi lưu: '+f.name);};
 $('save').onclick=async()=>{if(busy)return;const f=$('file').files[0],slot=$('slot').value,credit=$('credit').value.trim();if(!f||!f.size||f.size>AB_AUDIO_MAX_BYTES)return status('Chọn file tối đa 4 MiB.');if(!credit)return status('Điền nguồn và quyền sử dụng trước khi lưu.');let ctx;setBusy(true);try{const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)throw Error('Trình duyệt không hỗ trợ Web Audio');ctx=new Audio();const bytes=await f.arrayBuffer(),decoded=await ctx.decodeAudioData(bytes.slice(0));if(!Number.isFinite(decoded.duration)||decoded.duration<=.04||decoded.duration>30)throw Error('Đoạn âm thanh phải dài hơn 0,04 và không quá 30 giây.');await saveABAudio(slot,bytes,{filename:f.name,credit,duration:decoded.duration});await refresh();status('Đã lưu '+f.name+' cho '+names[slot]+'.');}catch(e){fail(e);}finally{if(ctx)await ctx.close().catch(()=>{});setBusy(false);}};
 $('remove').onclick=async()=>{if(busy)return;setBusy(true);try{await removeABAudio($('slot').value);await refresh();await select();status('Đã xóa bản thu. Game sẽ dùng âm thanh dự phòng.');}catch(e){fail(e);}finally{setBusy(false);}};
-window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);});
+let recording=null,clips=[],clipURLs=[],packBusy=false;
+const realStatus=t=>$('realStatus').textContent=t;
+const clearClips=()=>{clipURLs.forEach(u=>URL.revokeObjectURL(u));clipURLs=[];clips=[];$('realClips').replaceChildren();$('realClips').hidden=true;$('saveReal').disabled=true;};
+function buildClipRows(starts){
+ clearClips();$('realClips').hidden=false;
+ for(let i=0;i<3;i++){
+  const row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input'),audio=document.createElement('audio'),button=document.createElement('button');
+  label.textContent='Mẫu '+(i+1)+' · bắt đầu tại giây';input.type='number';input.min='0';input.max=String(Math.max(0,recording.duration-.32));input.step='.01';input.value=starts[i].toFixed(2);audio.controls=true;audio.preload='none';button.textContent='Cắt và nghe thử';
+  const cut=()=>{try{const clip=encodeBackfireClip(recording.channels,recording.rate,Number(input.value));if(clipURLs[i])URL.revokeObjectURL(clipURLs[i]);clipURLs[i]=URL.createObjectURL(new Blob([clip.bytes],{type:'audio/wav'}));audio.src=clipURLs[i];clips[i]=clip;$('saveReal').disabled=!Array.from({length:3},(_,j)=>clips[j]).every(Boolean);}catch(e){clips[i]=null;$('saveReal').disabled=true;realStatus(e.message);}};
+  input.oninput=()=>{clips[i]=null;audio.pause();audio.removeAttribute('src');$('saveReal').disabled=true;};button.onclick=cut;row.append(label,input,button,audio);$('realClips').append(row);cut();
+ }
+}
+async function prepareRecording(bytes,credit){
+ let ctx;clearClips();recording=null;
+ try{
+  if(!bytes.byteLength||bytes.byteLength>AB_AUDIO_MAX_BYTES)throw Error('Tệp tối đa 4 MiB');
+  const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)throw Error('Không hỗ trợ Web Audio');ctx=new Audio();
+  const d=await ctx.decodeAudioData(bytes.slice(0));if(d.duration<.45||d.duration>30)throw Error('Bản thu cần dài 0,45–30 giây');
+  recording={channels:Array.from({length:d.numberOfChannels},(_,i)=>d.getChannelData(i).slice()),rate:d.sampleRate,duration:d.duration,credit};
+  let starts;try{starts=backfireCandidates(recording.channels,recording.rate);}catch{starts=[.1,.4,.7].map(x=>Math.max(0,(d.duration-.32)*x));}
+  buildClipRows(starts);realStatus('Đã giải mã bản thu. Ba đoạn là ứng viên tự động, chưa xác nhận đều là tiếng backfire; nghe và chỉnh trước khi lưu.');
+ }finally{if(ctx)await ctx.close().catch(()=>{});}
+}
+async function runPack(fn){if(packBusy||busy)return;packBusy=true;setBusy(true);$('fetchReal').disabled=$('splitReal').disabled=true;try{await fn();}catch(e){realStatus('Lỗi: '+e.message+' · Có thể tải tệp từ nguồn và nhập thủ công.');}finally{packBusy=false;setBusy(false);$('fetchReal').disabled=$('splitReal').disabled=false;}}
+$('fetchReal').onclick=()=>runPack(async()=>{realStatus('Đang nạp bản thu từ SFX Free…');const response=await fetch('https://sfxfree.com/audio/fs-705363?v=16.938500',{credentials:'omit',mode:'cors'});if(!response.ok)throw Error('Nguồn tải không khả dụng');await prepareRecording(await response.arrayBuffer(),'mudflea2 · Backfiring Motorbike Pass · CC0 · https://sfxfree.com/sound/fs-705363-backfiring-motorbike-pass');});
+$('splitReal').onclick=()=>runPack(async()=>{const f=$('file').files[0],credit=$('credit').value.trim();if(!f||!credit||f.size>AB_AUDIO_MAX_BYTES)throw Error('Chọn file và điền nguồn trước');await prepareRecording(await f.arrayBuffer(),credit);});
+$('saveReal').onclick=()=>runPack(async()=>{if(!recording||!Array.from({length:3},(_,i)=>clips[i]).every(Boolean))throw Error('Cần đủ ba mẫu');await saveABBackfirePack(clips,recording.credit);await refresh();realStatus('Đã lưu 3 bản cắt trên thiết bị. Quay lại game và tải lại trang để dùng.');});
+window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);clipURLs.forEach(u=>URL.revokeObjectURL(u));});
 refresh().then(select).catch(fail);
 </script></body></html>
