@@ -1003,6 +1003,7 @@ function equip(index) {
   loadSelectedVehicle(index);
   saveGame();
 }
+const importedABDashboards = new WeakMap();
 equip(profile.car);
 function equipOutfit(index) {
   profile.outfit=index;
@@ -1038,7 +1039,6 @@ const SIGNAL_MODES=['off','left','right','hazard'];let signalMode='off';
 function toggleRgbCustom(){toggleVehicleRGB(profile,profile.car,models[profile.car]);applyVehicleLights();saveGame();}
 function setGlow(mesh,color,on,intensity=2.6){if(!mesh?.material)return;mesh.material.emissive?.setHex(on?color:0x000000);mesh.material.emissiveIntensity=on?intensity:0;}
 // AB160 V12: dashboard driven only by actual simulation state.
-const importedABDashboards = new WeakMap();
 function abImportedDisplayState(speed, {headlights=false, driving=false, braking=false, signal='off', blink=false}={}) {
   return {kmh:Math.min(999,Math.max(0,Math.round(Math.abs(Number.isFinite(speed)?speed:0)*3.6))),headlights:!!headlights,engine:!!driving,braking:!!braking,left:!!blink&&(signal==='left'||signal==='hazard'),right:!!blink&&(signal==='right'||signal==='hazard')};
 }
