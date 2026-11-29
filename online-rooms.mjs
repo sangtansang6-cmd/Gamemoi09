@@ -1,8 +1,8 @@
 // Private invite rooms; only ephemeral, non-identifying game pose data is exchanged.
 export const ROOM_LIMIT=8,ROOM_TTL=45000,MAX_ROOMS=128;
 export function cleanPose(p){
- if(!p||!['city','race','hidden'].includes(p.zone)||![p.x,p.y,p.z,p.yaw].every(Number.isFinite))return null;
- if(Math.abs(p.x)>3000||Math.abs(p.z)>3000||Math.abs(p.y)>100||Math.abs(p.yaw)>1e6)return null;
+ if(!p||!['city','race','race10','hidden'].includes(p.zone)||![p.x,p.y,p.z,p.yaw].every(Number.isFinite))return null;
+ if(Math.abs(p.x)>3000||Math.abs(p.z)>(p.zone==='race10'?5200:3000)||Math.abs(p.y)>100||Math.abs(p.yaw)>1e6)return null;
  return {zone:p.zone,x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100,z:Math.round(p.z*100)/100,yaw:Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw)),mode:['walk','bike','car'].includes(p.mode)?p.mode:'walk'};
 }
 export function createRooms({randomCode,randomToken,clock=()=>Date.now()}){
