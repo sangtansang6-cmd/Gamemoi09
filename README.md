@@ -9,3 +9,11 @@ Tải hai phần `game-source.part01` và `game-source.part02` từ cuộc trò 
 Sau khi giải nén đầy đủ, `index.html` là điểm vào của game; `tests/regression.mjs` là bộ kiểm thử và `MASTER-ROADMAP.txt` là lộ trình. Không đăng công khai các tài nguyên 3D bên thứ ba khi chưa xác nhận quyền phân phối; xem `assets/PREMIUM-LICENSES.txt` trong bộ nguồn.
 
 Trạng thái: đã giải nén 106 tệp nguồn V20.0.2 từ ZIP có SHA-256 đã xác minh.
+
+## Online beta V19.1
+
+- Yêu cầu Node.js 20 trở lên. Chạy `npm start` trong thư mục repo; web mặc định cổng 8080 hoặc biến môi trường PORT.
+- Triển khai repo trên **một** web service Node có HTTPS, không dùng GitHub Pages để chạy API. Build không cần cài thư viện, Start Command: `npm start`, health check: `/api/online/health`.
+- Người chơi mở cùng URL HTTPS, Menu > Online > Tạo phòng, chia sẻ mã 8 ký tự với người quen. Tối đa 8 người/phòng, không chat công cộng, đồng bộ vị trí xe/nhân vật, không đồng bộ tiền, nhà, kho đồ hay thành tích. Người chơi trong phòng đua chỉ thấy người cùng khu đường đua; chưa có xuất phát đồng bộ hoặc trọng tài đua.
+- Server giữ phòng tạm thời trong RAM, hết hạn sau 45 giây không kết nối. Không lưu tên thật hoặc tài khoản. Nếu server khởi động lại thì tạo phòng mới. Chưa hỗ trợ nhiều instance.
+- `npm run test:online` chạy kiểm thử logic và hai client mô phỏng; kiểm tra hai iPhone thật sau khi có URL HTTPS.
