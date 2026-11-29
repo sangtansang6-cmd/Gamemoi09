@@ -34,3 +34,28 @@ if(publishAB){publishAB.onclick=async()=>{publishAB.disabled=true;try{
  }catch(e){publishStatus.textContent=e.message;publishAB.disabled=false;}};
  if(new URLSearchParams(location.search).get('slot')==='bike-ab'){void sharedStatus();$('apply').addEventListener('click',()=>setTimeout(sharedStatus,800));}
 }
+
+const visionButton=$('vision-concept-load');
+if(visionButton){
+ visionButton.onclick=async()=>{
+  const token=++version;visionButton.disabled=true;ready=false;buffer=info=null;dispose();$('apply').disabled=true;
+  $('slot').value='bike-vision';$('credit').value='Tuyên Quang City — ảnh mẫu AI / Trellis 2 Pro';$('vision-concept-status').textContent='Đang tải GLB để kiểm tra…';
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),20000);
+  try{
+   const res=await fetch('https://models.imageto3dapp.com/models/T3o2hDcK3QXztMYSmwNN2w.glb',{credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal});
+   if(!res.ok)throw Error('Không tải được GLB');
+   if(Number(res.headers.get('content-length')||0)>MAX_BYTES)throw Error('GLB gốc vượt 12 MB');
+   const reader=res.body?.getReader();if(!reader)throw Error('Safari chưa đọc được luồng GLB');
+   let total=0;const chunks=[];
+   for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_BYTES){await reader.cancel();throw Error('GLB gốc vượt 12 MB');}chunks.push(value);}
+   const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+   if(token!==version)return;
+   const data=inspectGLB(bytes.buffer),errors=compatibility(data,'bike-vision');
+   if(data.triangles>180000)throw Error('GLB gốc quá nặng để xem trên iPhone ('+data.triangles+' tam giác)');
+   await loadCandidate({name:'Vision-Red-Blue.glb',size:total,arrayBuffer:async()=>bytes.buffer},token);
+   if(token===version)$('vision-concept-status').textContent=errors.length?'GLB gốc cần chuẩn hóa thêm: '+errors.join('; '):'Đạt kiểm tra cấu trúc; hãy xem trước và bấm Lưu nếu có quyền sử dụng.';
+  }catch(e){if(token===version)$('vision-concept-status').textContent=e.message+' · Có thể tải tệp bằng liên kết bên trên. Mô hình cũ được giữ nguyên.';}
+  finally{clearTimeout(timer);visionButton.disabled=false;}
+ };
+}
+if(new URLSearchParams(location.search).get('slot')==='bike-vision'){$('slot').value='bike-vision';update();void stored();}
