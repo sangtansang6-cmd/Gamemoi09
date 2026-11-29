@@ -13,8 +13,8 @@ const VOICES={
  suv:[740,4800,1.7,5,[1,.42,.17,.28,.08,.04],.29,.042,560],
  sport:[900,6900,3,6,[1,.43,.35,.20,.12,.08],.19,.055,1250],
  ab:[1500,8300,.5,0,[1,.64,.43,.25,.19,.12,.075,.04],.29,.041,1150],
- wave:[1300,7600,.5,4,[1,.95,.73,.51,.37,.25,.16,.09],.15,.065,1570],
- vision:[1550,7200,.5,0,[1,.55,.26,.13,.075,.04],.11,.032,790],
+ wave:[1300,7600,.5,4,[1,.76,.51,.32,.21,.13,.08,.045],.21,.045,1520],
+ vision:[1550,7200,.5,0,[1,.49,.23,.12,.065,.035],.14,.026,900],
  exciter:[1350,8800,.5,5,[1,.81,.63,.42,.25,.12],.19,.06,1750],
  winner:[1400,8500,.5,6,[1,.75,.51,.39,.24,.13],.22,.05,1550],
  sh:[1450,7700,.5,0,[1,.60,.31,.20,.11,.05],.17,.04,950],
@@ -25,7 +25,7 @@ const VOICES={
  bugatti:[780,6700,3.5,7,[1,.70,.26,.38,.22,.11,.06],.31,.07,1180]
 };
 // Per-voice resonant colour and irregular pulse texture; authored synthetic sounds.
-const COLORS={amg:[3.4,.44,.16],m4:[4.7,.33,.09],gt3:[6.6,.38,.05],r8:[5.8,.41,.08],exciter:[6.4,.45,.17],winner:[6,.39,.14],sh:[3.8,.22,.08],vario:[5.1,.36,.14],comet:[3.2,.22,.09],suv:[2.1,.32,.12],sport:[4.8,.35,.07],ab:[5.4,.42,.20],wave:[7,.55,.27],vision:[3.5,.15,.08],aquila:[5.7,.46,.08],rosso:[7.2,.55,.06],spectral:[4.4,.38,.14],bugatti:[2.8,.48,.16]};
+const COLORS={amg:[3.4,.44,.16],m4:[4.7,.33,.09],gt3:[6.6,.38,.05],r8:[5.8,.41,.08],exciter:[6.4,.45,.17],winner:[6,.39,.14],sh:[3.8,.22,.08],vario:[5.1,.36,.14],comet:[3.2,.22,.09],suv:[2.1,.32,.12],sport:[4.8,.35,.07],ab:[5.4,.42,.20],wave:[5.8,.38,.16],vision:[3.3,.18,.05],aquila:[5.7,.46,.08],rosso:[7.2,.55,.06],spectral:[4.4,.38,.14],bugatti:[2.8,.48,.16]};
 export const VEHICLE_VOICE_IDS=Object.freeze(Object.keys(VOICES));
 export function vehicleVoiceId(model,index=0){return model?.kind||model?.supercar||['comet','suv','sport'][index]||'comet';}
 const clamp01=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
@@ -55,6 +55,16 @@ export function abAudioFrame(base, input={}, previous=null) {
   const flutter=1+idle*(.012*Math.sin(time*13)+.006*Math.sin(time*29));
   const state={time,load,active};
   return {state,frequency:Math.max(18,base.frequency*flutter),cutoff:clamp(base.cutoff*(.72+.39*load+.09*coasting),180,4400),gain:active?clamp(base.gain*(.98+.10*load+.08*coasting),0,.18):0,bass:active?clamp(base.bass*(1.05+.10*idle),0,.32):0,air:active?clamp(base.air*(.55+.32*load+.15*coasting),0,.065):0,attack:load>.15?.075:.14,release:coasting>.15?.22:.26};
+}
+// Independent fictional game mix for Wave and Vision. No AB sample reuse.
+export function streetBikeAudioFrame(id,base,input={},previous=null){
+ const wave=id==='wave',active=Boolean(input.driving),time=Number.isFinite(input.time)?input.time:0;
+ const target=active?clamp01(input.throttle):0;
+ const valid=previous?.id===id&&previous.active===active&&time>=previous.time&&time-previous.time<=.5;
+ const old=valid?clamp01(previous.load):target,dt=valid?Math.min(.1,time-previous.time):0;
+ const load=valid?old+(target-old)*(1-Math.exp(-dt/(target>old?(wave?.07:.13):(wave?.18:.28)))):target;
+ const flutter=1+(1-load)*(wave?.012:.004)*Math.sin(time*(wave?16:11));
+ return {state:{id,time,active,load},frequency:Math.max(18,base.frequency*flutter),cutoff:Math.max(180,Math.min(4200,base.cutoff*(wave?.82+.27*load:.83+.17*load))),gain:active?Math.min(.16,base.gain*(wave?.92: .78)):0,bass:active?Math.min(.28,base.bass):0,air:active?Math.min(.06,base.air*.75):0,attack:wave?.075:.14,release:wave?.18:.28};
 }
 export function exhaustWave(id){
  const h=(VOICES[id]||VOICES.comet)[4], [formant,texture,irregular]=COLORS[id]||COLORS.comet;
@@ -146,7 +156,7 @@ export async function removeABAudio(name){if(!validABAudioSlot(name))throw Error
 export function createAudioEngine() {
   let context=null,master=null,engine=null,engineGain=null,engineFilter=null,engineBass=null,bassGain=null,airGain=null,voiceId=null,voiceWaves=new Map(),rainGain=null,windGain=null,nextDrum=0,beat=0,trafficBus=null,riverBus=null,drumBus=null,nextStep=0,muted=false;
   const backfire=createBackfireSequencer(),popBuffers=new Map(),activePops=new Set();
-  let remoteEngine=null,remoteFilter=null,remoteBus=null,lastDrive=null,abAudioMemory=null;
+  let remoteEngine=null,remoteFilter=null,remoteBus=null,lastDrive=null,abAudioMemory=null,streetAudioMemory=null;
   const activeTransients=new Set();
   // V14.1: optional local, licensed field recordings; never fetch third-party URLs.
   let recordedPackPromise=null,recordedLoop=null,recordedLoopGain=null;
@@ -278,12 +288,13 @@ export function createAudioEngine() {
     const pop=backfireEvent===undefined?backfire.update({time:t,vehicleId,driving,throttle,speed,maxSpeed,enabled:popEnabled}):backfireEvent;if(popEnabled&&pop)playPop(pop);
     const base=exhaustState(vehicleId,{speed,maxSpeed,throttle,driving});
     let voice=base;if(vehicleId==='ab'){const frame=abAudioFrame(base,{time:t,speed,maxSpeed,throttle,driving},abAudioMemory);abAudioMemory=frame.state;voice={...base,...frame};}else abAudioMemory=null;
+    if(vehicleId==='wave'||vehicleId==='vision'){const frame=streetBikeAudioFrame(vehicleId,base,{time:t,throttle,driving},streetAudioMemory);streetAudioMemory=frame.state;voice={...base,...frame};}else streetAudioMemory=null;
     const current={id:vehicleId,running:driving,gear:voice.gear,cvt:voice.cvt};
     if(!muted&&context.state==='running'){const event=lastDrive?.id===vehicleId?engineEvent(lastDrive,current):vehicleId==='ab'&&driving?'start':null;if(event)engineTransient(event,voice.frequency,t,vehicleId);}
     lastDrive=current;
     const remoteRatio=clamp01(Math.abs(trafficSpeed)/9);remoteEngine.frequency.setTargetAtTime(44+remoteRatio*65,t,.18);remoteFilter.frequency.setTargetAtTime(280+remoteRatio*350,t,.2);mix(remoteBus,clamp01(traffic)*(.025+.035*remoteRatio),trafficPan,t);
-    engine.frequency.setTargetAtTime(voice.frequency,t,vehicleId==='ab'?(throttle>.15?voice.attack:voice.release):(throttle>.15?.085:.23));
-    engineBass.frequency.setTargetAtTime(Math.max(12,voice.frequency*.5),t,vehicleId==='ab'?(throttle>.15?voice.attack+.025:voice.release):(throttle>.15?.11:.24));
+    engine.frequency.setTargetAtTime(voice.frequency,t,['ab','wave','vision'].includes(vehicleId)?(throttle>.15?voice.attack:voice.release):(throttle>.15?.085:.23));
+    engineBass.frequency.setTargetAtTime(Math.max(12,voice.frequency*.5),t,['ab','wave','vision'].includes(vehicleId)?(throttle>.15?voice.attack+.025:voice.release):(throttle>.15?.11:.24));
     engineFilter.frequency.setTargetAtTime(voice.cutoff,t,.12);
     const realLoop=syncRecordedLoop(vehicleId==='ab'&&driving,voice,t);
     engineGain.gain.setTargetAtTime(voice.gain*(realLoop?.22:1),t,.10);bassGain.gain.setTargetAtTime(voice.bass*(realLoop?.25:1),t,.13);airGain.gain.setTargetAtTime(voice.air*(realLoop?.25:1),t,.16);
@@ -295,6 +306,6 @@ export function createAudioEngine() {
     if(!muted&&festival>.04&&context.state==='running'&&t>=nextDrum){const accents=[1,.48,.75,.45,1,.68,.52,.78],accent=accents[beat++%accents.length];const osc=context.createOscillator(),g=context.createGain();osc.type='sine';osc.frequency.setValueAtTime(155+accent*35,t);osc.frequency.exponentialRampToValueAtTime(52,t+.15);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.24*festival*accent,t+.009);g.gain.exponentialRampToValueAtTime(.001,t+.22);osc.connect(g).connect(drumBus.gain);osc.start(t);osc.stop(t+.24);osc.onended=()=>{osc.disconnect();g.disconnect();};nextDrum=t+.28;}
 
   }
-  function setMuted(value) {muted=Boolean(value);if(muted){stopPops();stopTransients();stopRecordedLoop();lastDrive=null;abAudioMemory=null;}if(master&&context) master.gain.setTargetAtTime(muted?0:.36,context.currentTime,.08);}
+  function setMuted(value) {muted=Boolean(value);if(muted){stopPops();stopTransients();stopRecordedLoop();lastDrive=null;abAudioMemory=null;streetAudioMemory=null;}if(master&&context) master.gain.setTargetAtTime(muted?0:.36,context.currentTime,.08);}
   return {unlock,update,setMuted,get ready(){return context?.state==='running';},get recordedSamples(){return [...recordedBuffers.keys()];},get backfireRecordingStatus(){return onlineBackfireState;}};
 }
