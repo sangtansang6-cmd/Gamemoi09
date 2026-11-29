@@ -1940,7 +1940,7 @@ function renderFailure(){contextLost=true;clearInput();audio.setMuted(true);prof
 
 function frame(time) {
   if(contextLost||document.hidden){abBackfire.reset();last=0;measuringSince=0;measuredFrames=0;requestAnimationFrame(frame);return;}
-  if(showroomView){const v=showroomView;if(v.spin){const step=v.lastSpin==null?0:Math.min(.05,Math.max(0,(time-v.lastSpin)/1000));v.lastSpin=time;v.yaw+=step*.55;setShowroomCamera(v);}if(v.previewLook?.led==='rgb'&&v.lastLedTick!==Math.floor(time/1000)){v.lastLedTick=Math.floor(time/1000);updateABShowroomLook(v,time);}if(v.camera.aspect!==Math.max(.35,innerWidth/Math.max(1,innerHeight)))setShowroomCamera(v);if(v.dirty){try{renderer.render(v.scene,v.camera);v.dirty=false;}catch(e){closeShowroomView();renderFailure();}}requestAnimationFrame(frame);return;}
+  if(showroomView){const v=showroomView;if(v.spin){const step=v.lastSpin==null?0:Math.min(.05,Math.max(0,(time-v.lastSpin)/1000));v.lastSpin=time;v.yaw+=step*.55;setShowroomCamera(v);}if(v.previewLook?.led==='rgb'&&v.lastLedTick!==Math.floor(time/1000)){v.lastLedTick=Math.floor(time/1000);updateABShowroomLook(v,time);}if(v.camera.aspect!==Math.max(.35,innerWidth/Math.max(1,innerHeight)))setShowroomCamera(v);if(v.dirty){const anchor=renderDeadline(time,v.renderAnchor,mobileDevice?30:0);if(anchor!==null){try{renderer.render(v.scene,v.camera);v.renderAnchor=anchor;v.dirty=false;}catch(e){closeShowroomView();renderFailure();}}}requestAnimationFrame(frame);return;}
   const dt=last?Math.min(.045,Math.max(0,(time-last)/1000)):1/60;
   last=time;
   const body=driving?car:avatar;
