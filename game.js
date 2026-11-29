@@ -88,7 +88,9 @@ let quality=null; // được gán sau khi tải dữ liệu lưu
 let renderer;
 function showGraphicsRecovery(message){$('graphicsRecoveryMessage').textContent=message;$('graphicsRecovery').hidden=false;}
 try {
-  renderer = new T.WebGLRenderer({antialias: false, powerPreference: mobileDevice?'low-power':'high-performance'});
+  const safeGraphics=new URLSearchParams(location.search).get('safe')==='1';
+  try{renderer=new T.WebGLRenderer({antialias:!safeGraphics,powerPreference:mobileDevice?'low-power':'high-performance'});}
+  catch(error){if(safeGraphics)throw error;renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});}
 } catch {
   $('panelBody').textContent = 'Không mở được đồ họa 3D. Hãy thử Safari phiên bản mới trên iPhone.';
   $('close').hidden = true;
@@ -996,6 +998,7 @@ function applyVehiclePaint() {
     for(const m of (Array.isArray(object.material)?object.material:[object.material])){if(/^Paint(?:\.\d+)?$/.test(m.name))m.color?.setHex(m.userData?.originalPaint!==undefined&&profile.vehicle.paint===models[profile.car]?.paintIndex?m.userData.originalPaint:color);if(/^PaintDark(?:\.\d+)?$/.test(m.name))m.color?.setHex(color).multiplyScalar(.68);applyCustomFinish(m,customStyle(profile,profile.car));}
   });
   if(supportsAB160Look(playerCar.loaded))applyImportedABLook(T,playerCar.loaded,ab160Look(profile),color,profile.vehicle.paint===(models[profile.car]?.paintIndex??6));
+  if(models[profile.car]?.kind==='ab'&&playerCar.loaded){playerCar.loaded.traverse(o=>{if(!o.isMesh)return;for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(!m||!('envMapIntensity' in m))continue;if(/^Paint(?:Dark)?(?:\.\d+)?$/.test(m.name)){m.envMapIntensity=Math.max(1.15,m.envMapIntensity||0);if(m.map)m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());}}});}
 }
 function paintVehicle(index) {profile.vehicle.paint=index;const custom=profile.life.workshop.styles?.[profile.car];if(custom)custom.paint=index;applyVehiclePaint();saveGame();}
 function equip(index) {
@@ -1654,6 +1657,8 @@ $('pause').onclick=()=>openPanel('Tạm dừng','Tiến trình, thời tiết v�
   }],
   ['Góc nhìn: '+cameraName(viewMode),openCameraPanel],
   ['Sao lưu & dữ liệu offline',openSaveCenter],
+  ...(models[profile.car]?.kind==='ab'?[['AB160 · '+(playerCar.loaded?.userData?.imported?'GLB đang dùng':'Mô hình dự phòng'),()=>{const rev=panelRevision;openShowroomView(profile.car,()=>$('pause').onclick(),()=>!running&&panelRevision===rev); }]]:[]),
+  ['AB160 · Nhập GLB Premium',()=>{saveGame();window.location.href='model-studio.html?slot=bike-ab';}],
   ['Studio mô hình 3D',()=>{saveGame();window.location.href='model-studio.html';}]
 ]);
 // V18.2: category-based character studio, exclusively at the existing NPC counter.
