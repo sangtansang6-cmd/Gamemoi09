@@ -208,3 +208,6 @@ body.driving #hudMenuPanel .city-actions09,body:not(.driving) #hudMenuPanel .veh
 .neonArcadeSlash{transform:translate(-50%,-50%) rotate(-22deg)}
 .neonArcadePulse{width:60px;height:60px;border-radius:50%;background:#ffe0a0;box-shadow:0 0 24px #ffb74b;transform:translate(-50%,-50%)}
 @keyframes neonArcadeFade{from{opacity:.85}to{opacity:0}}@media(prefers-reduced-motion:reduce){.neonArcadeFlash{animation:none;opacity:.25}}
+
+/* Online room indicator */
+#onlineHud[hidden]{display:none!important}#onlineHud{position:fixed;top:calc(env(safe-area-inset-top) + 68px);left:max(10px,env(safe-area-inset-left));background:#142b2de8;border:1px solid #73c3a7;border-radius:8px;padding:5px 9px;color:#abf0cf;font-size:11px;pointer-events:none;z-index:25}.onlineInvite{display:block;width:100%;min-height:46px;margin:12px 0;padding:8px 10px;background:#192a33;color:white;border:1px solid #6797a4;border-radius:7px;font:16px system-ui;letter-spacing:.12em;text-transform:uppercase}.showroom-active #onlineHud{visibility:hidden}
