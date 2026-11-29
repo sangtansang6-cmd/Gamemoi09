@@ -1823,7 +1823,7 @@ function openArcadeShop(message=''){
  const rev=panelRevision+1,valid=()=>!running&&panelRevision===rev&&arcadeCounterReady();
  openPanel('Chị Linh · Quầy sưu tầm Boy Phố','Ví '+profile.cash+' ₫ game. Katana Hắc Ngân và VIP 10 Green Pulse là đạo cụ sưu tầm ảo. Xem mẫu, mua bằng tiền game, trang bị hoặc chơi ghép màu. '+message,[
  ...ARCADE_ITEMS.map(item=>[item.label+' · '+(ownsArcade(profile,item.id)?'Đã sở hữu':item.price+' ₫'),()=>{if(!valid())return;if(ownsArcade(profile,item.id))return openArcadeShop('Bạn đã sở hữu vật phẩm này.');openArcadePurchase(item.id);}]),
- ['Khu trò chơi ghép màu',openArcadeSelect],['Quay lại quầy',()=>openRetailCart('mallmarket')],['Rời quầy',resume]]);
+ ['Xem / nhập bộ sưu tập Katana GLB',()=>{location.href='model-studio.html?slot=gallery-katana';}],['Khu trò chơi ghép màu',openArcadeSelect],['Quay lại quầy',()=>openRetailCart('mallmarket')],['Rời quầy',resume]]);
 }
 function openArcadePurchase(id){
  if(!arcadeCounterReady())return resume();const item=arcadeItem(id);if(!item)return openArcadeShop();
