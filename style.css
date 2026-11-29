@@ -199,3 +199,12 @@ body.driving #hudMenuPanel .city-actions09,body:not(.driving) #hudMenuPanel .veh
 
 /* V16 AB imported model preview; scrollable controls stay above existing orbit buttons. */
 .abShowroomTools[hidden]{display:none!important}.abShowroomTools{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);max-width:540px;margin:auto;padding:9px 12px;background:#101c27ed;border:1px solid #48616d;border-radius:12px;pointer-events:auto;max-height:32vh;overflow:auto;overscroll-behavior:contain}.abShowroomSelectors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}.abShowroomSelectors label{font-size:11px;color:#d9bc83;min-width:0}.abShowroomSelectors select{width:100%;min-width:0;margin-top:3px;min-height:34px;background:#233541;color:#f0f5f6;border:1px solid #52717c;border-radius:6px;font:inherit;font-size:16px}.abShowroomActions{display:flex;gap:5px;margin:8px 0 4px}.abShowroomActions button{flex:1;min-height:44px;padding:4px;font-size:12px}.abShowroomTools small{font-size:10px;color:#c2d2db}@media(max-height:480px){.abShowroomTools{left:auto;right:12px;width:min(290px,45vw);max-height:46vh}.abShowroomSelectors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* V19 fictional collectible arcade */
+.neonArcadeBoard{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0;padding:16px;background:#101a2c;border:1px solid #405278;border-radius:12px;overflow:hidden}
+.neonArcadeTile{display:grid;place-items:center;aspect-ratio:1;border:2px solid #52617c;border-radius:14px;color:#a7b7d3;font-size:1.6rem;font-weight:800;background:#1c2942}
+.neonArcadeTile.lit{border-color:#7defff;background:#1d5668;color:#fff;box-shadow:inset 0 0 18px #7defff66,0 0 12px #7defff66}
+.neonArcadeFlash{position:absolute;pointer-events:none;left:50%;top:50%;width:64%;height:12px;border-radius:100%;background:#a3f9ff;box-shadow:0 0 18px #68daff;animation:neonArcadeFade .4s ease-out forwards}
+.neonArcadeSlash{transform:translate(-50%,-50%) rotate(-22deg)}
+.neonArcadePulse{width:60px;height:60px;border-radius:50%;background:#ffe0a0;box-shadow:0 0 24px #ffb74b;transform:translate(-50%,-50%)}
+@keyframes neonArcadeFade{from{opacity:.85}to{opacity:0}}@media(prefers-reduced-motion:reduce){.neonArcadeFlash{animation:none;opacity:.25}}
