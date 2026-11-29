@@ -6,7 +6,7 @@ export const ITEM_IDS=Object.freeze([...PRODUCTS.map(p=>p.id),...ARCADE_ITEMS.ma
 export const isDrink=id=>['water','milk','tea'].includes(id);
 export function createHeldState(){return {id:null,action:null,remaining:0};}
 export function canHold({driving=false,transition=false,taxiPassenger=false,detached=false,seated=false}={}){return !driving&&!transition&&!taxiPassenger&&!detached&&!seated;}
-export function startHeld(state,id,action='hold',seconds=Infinity){if(!ITEM_IDS.includes(id)||!['hold','use','call','exchange','key'].includes(action)||!(seconds>0))return false;Object.assign(state,{id,action,remaining:seconds});return true;}
+export function startHeld(state,id,action='hold',seconds=Infinity){if(!ITEM_IDS.includes(id)||!['hold','use','call','exchange','key','back'].includes(action)||(action==='back'&&id!=='katana')||!(seconds>0))return false;Object.assign(state,{id,action,remaining:seconds});return true;}
 export function clearHeld(state){Object.assign(state,createHeldState());}
 export function stepHeld(state,dt,allowed=true){if(!allowed){clearHeld(state);return false;}if(!state.id)return false;if(Number.isFinite(dt)&&dt>0)state.remaining-=dt;if(state.remaining<=0){clearHeld(state);return false;}return true;}
 export function ownsHeldItem(profile,id){if(arcadeItem(id))return ownsArcade(profile,id);if(id==='phone')return true;if(id==='carKey')return profile.owned?.includes(profile.car)===true;if(id==='homeKey')return ['house','villa','rental','apartment','luxvilla','skyapt'].some(id=>profile.life?.housing&&hasHome(profile.life.housing,id));return Number.isSafeInteger(profile.life?.retail?.inventory?.[id])&&profile.life.retail.inventory[id]>0;}
@@ -15,19 +15,26 @@ export function buildHeldProps(T){const group=new T.Group(),props={};group.name=
  function part(g,geo,color,x,y,z,w,h,d){if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.7}));const m=new T.Mesh(geo,mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
  const b=(g,c,x,y,z,w,h,d)=>part(g,box,c,x,y,z,w,h,d),s=(g,c,x,y,z,w,h,d)=>part(g,sphere,c,x,y,z,w,h,d),c=(g,col,x,y,z,w,h,d)=>part(g,cyl,col,x,y,z,w,h,d);
  for(const id of ITEM_IDS){const g=new T.Group();g.name='Held_'+id;g.visible=false;group.add(g);props[id]=g;
-  if(id==='katana'){// stylized decorative, sheathed collectible
-   b(g,0x161b22,0,.035,0,.055,.17,.05);
-   for(let i=0;i<5;i++)b(g,0x67717b,0,-.025+i*.027,0,.058,.009,.053);
-   b(g,0xc6aa72,0,.125,0,.17,.037,.072);
-   const sheath=b(g,0x20252c,0,.37,0,.058,.46,.045);sheath.rotation.z=-.09;
-   const inlay=b(g,0xa5b4c0,-.018,.37,-.024,.011,.42,.005);inlay.rotation.z=-.09;
-   b(g,0xc6aa72,.02,.145,0,.064,.028,.049);s(g,0x232832,-.02,.60,0,.03,.033,.024);
+  if(id==='katana'){// Permanently sealed decorative display prop.
+   const shell=new T.MeshPhysicalMaterial({color:0x181c25,metalness:.32,roughness:.24,clearcoat:1});
+   const silver=new T.MeshStandardMaterial({color:0xc1d1dc,metalness:.7,roughness:.29});
+   const gold=new T.MeshStandardMaterial({color:0xb99c5c,metalness:.65,roughness:.32});
+   const body=new T.Group();body.rotation.z=-.08;g.add(body);
+   const sh=new T.Mesh(new T.CapsuleGeometry(.032,.64,5,20),shell);sh.position.y=.31;sh.scale.z=.73;body.add(sh);
+   for(const y of [.045,.575]){const band=new T.Mesh(new T.CylinderGeometry(.035,.035,.028,20),gold);band.position.y=y;band.scale.z=.76;body.add(band);}
+   const trim=b(body,0x97a8b4,-.022,.31,.023,.008,.47,.005);trim.material=silver;
+   for(let i=0;i<7;i++){const emblem=b(body,0xc7a962,0,.14+i*.05,.026,.016,.016,.005);emblem.rotation.z=Math.PI/4;emblem.material=gold;}
+   const end=s(body,0x889ca7,0,.64,0,.032,.034,.024);end.material=silver;
+   const strap=part(body,ring,0x695849,.038,.39,0,.035,.05,.025);strap.rotation.y=Math.PI/2;
   }
-  else if(id==='vip10'){// black/gold fantasy gaming collectible, not a functional weapon
-   s(g,0x171b22,0,.075,0,.10,.12,.08);
-   part(g,ring,0xe6bd63,0,.075,-.06,.075,.075,.075);
-   const core=s(g,0xffcc65,0,.075,-.08,.045,.045,.03);core.material=new T.MeshStandardMaterial({color:0xffcc65,emissive:0xc48c26,emissiveIntensity:.6});
-   b(g,0xe6bd63,0,-.022,0,.12,.025,.10);
+  else if(id==='vip10'){// Nonfunctional fantasy gaming collectible.
+   const obsidian=new T.MeshPhysicalMaterial({color:0x151c27,roughness:.26,metalness:.48,clearcoat:.8});
+   const gold=new T.MeshStandardMaterial({color:0xe1b95b,metalness:.7,roughness:.3});
+   const base=new T.Mesh(new T.DodecahedronGeometry(.105,0),obsidian);base.position.y=.09;base.scale.set(1,1.15,.72);g.add(base);
+   for(const z of [-.063,.063]){const rim=new T.Mesh(new T.TorusGeometry(.074,.008,8,32),gold);rim.position.set(0,.09,z);g.add(rim);
+   for(const angle of [-Math.PI/4,Math.PI/4]){const mark=b(g,0xe6bd63,0,.09,z*1.12,.018,.088,.006);mark.rotation.z=angle;mark.material=gold;}}
+   const gem=new T.Mesh(new T.OctahedronGeometry(.042),new T.MeshStandardMaterial({color:0xffd986,emissive:0xca8d25,emissiveIntensity:.5,metalness:.3,roughness:.24}));gem.position.set(0,.09,-.085);g.add(gem);
+   const pedestal=b(g,0xe6bd63,0,-.027,0,.11,.028,.075);pedestal.material=gold;
   }
   else if(id==='phone'){b(g,0x232a35,0,.035,0,.075,.145,.012);b(g,0x69b4d1,0,.035,-.007,.064,.122,.003);b(g,0x111820,0,.09,-.009,.022,.007,.003);}
   else if(id==='carKey'||id==='homeKey'){part(g,ring,0xbac4cd,0,.018,0,.022,.022,.022);b(g,id==='carKey'?0x20272f:0xba9c59,0,-.025,0,.036,.052,.015);b(g,0xc5b8a1,0,-.067,0,.012,.057,.009);b(g,0xc5b8a1,.01,-.08,0,.022,.009,.009);}
