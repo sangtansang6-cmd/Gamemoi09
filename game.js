@@ -52,6 +52,7 @@ import {buildCountryside} from './countryside-world.js';
 import {HOMES,HOME_STYLES,homeById,hasHome,buyHome,sellHome,advanceHousingTime,restAtHome,homeLayout,homeAllowed,buildHome,applyHomeStyle,setHomeStyle,homeLocked,setHomeLock,garageLayout,storeHomeCar,releaseHomeCar} from './housing.js';
 import {RETAIL,retailById,productById,quoteDiscountedCart,checkout,retailLayout,retailAllowed,buildRetail} from './retail.js';
 import {ARCADE_ITEMS,arcadeItem,ownsArcade,purchaseArcade,newArcadeRound,arcadeAction,saveArcadeBest} from './arcade-collectibles.js';
+import {createOnlineClient,createPeerDisplay} from './online-client.js';
 import {CUSTOM_PACKAGES,customStyle,buyCustomStyle,applyCustomFinish,WORKSHOP,workshopAllowed,buildWorkshop,carCondition,damageVehicle,repairQuote,repairVehicle,AB160_LOOKS,ab160Look,buyAB160Look,supportsAB160Look,supportsAB160Seat,applyImportedABLook,disposeImportedABLook,importedABLampColor} from './workshop.js';
 import {CONTACTS,contactById,addPhoneMessage,unreadPhone,phoneThread,readPhoneThread,replyPhone} from './phone.js';
 import {itemEnergy,useFood,stepDaily,sprintFactor,restoreDaily} from './daily-life.js';
@@ -535,6 +536,8 @@ shopMarker.position.copy(shopDoor).y=.065;
 scene.add(shopMarker);
 let indoors=false;
 let activeRace=null,raceMap=null;
+const onlinePeers=createPeerDisplay(T,scene);
+const onlineClient=createOnlineClient({onChange:state=>{const el=$('onlineHud');if(!el)return;el.hidden=!state.room;el.textContent=state.room?'Online · '+state.count+'/8'+(state.status==='reconnecting'?' · Đang nối lại':''):'';}});
 let activeHome=null,homePreviousView=null,homeDoorTime=0;
 const homeRooms=Object.create(null);
 let activeRetail=null,retailCart=null,retailPreviousView=null;
@@ -1570,13 +1573,34 @@ for(const [id,dir] of [['upView11',1],['downView11',-1]]){const b=$(id);b.onpoin
 viewMode=profile.settings.camera==='cockpit'?'far':profile.settings.camera;
 $('camera11').textContent='◉ '+cameraName(viewMode);
 
+function openOnline(message=''){
+ const state=onlineClient.snapshot();
+ if(state.room){
+  openPanel('Online · Phòng riêng','Mã mời '+state.room+' · '+state.count+'/8 người · '+(state.status==='reconnecting'?'Đang kết nối lại':'Đã kết nối')+'. Chỉ chia sẻ mã với người quen. Không đồng bộ ví tiền hoặc đồ sở hữu.',[
+   ['Tiếp tục chơi',resume],['Làm mới trạng thái',()=>openOnline()],['Rời phòng',async()=>{await onlineClient.leave();onlinePeers.clear();openOnline('Đã rời phòng.');}]
+  ]);return;
+ }
+ const rev=panelRevision+1;
+ async function enter(code=null){if(running||panelRevision!==rev)return;try{await onlineClient.enter(code);if(panelRevision===rev&&!running)openOnline('Đã kết nối.');}catch(e){if(panelRevision===rev&&!running)openOnline(e.message);}}
+ openPanel('Online · Chơi cùng bạn bè','Phòng riêng tối đa 8 người. Cùng xuất hiện trong thành phố hoặc đường đua. Cần mở game trên máy chủ hỗ trợ Online. '+message,[
+  ['Tạo phòng riêng',()=>enter()],
+  ['Vào phòng theo mã',()=>enter($('onlineInvite')?.value.trim().toUpperCase()||'')],
+  ['Chơi một mình',resume]
+ ]);
+ const input=document.createElement('input');input.id='onlineInvite';input.className='onlineInvite';input.placeholder='Mã mời 8 ký tự';input.maxLength=8;input.autocomplete='off';input.setAttribute('aria-label','Mã phòng riêng');$('panelBody').append(input);
+}
+function tickOnline(time,dt){
+ const hidden=indoors||Boolean(taxiRide)||detached(viewMode),body=driving?car:avatar,zone=hidden?'hidden':activeRace?'race':'city';
+ onlineClient.tick(time,{zone,x:zone==='hidden'?0:body.position.x,y:zone==='hidden'?0:body.position.y,z:zone==='hidden'?0:body.position.z,yaw:zone==='hidden'?0:body.rotation.y,mode:driving?(isBike()?'bike':'car'):'walk'});
+ onlinePeers.update(onlineClient.snapshot().players,zone,dt);
+}
 function resume() {if(contextLost)return;activeResidentTalk=null;serviceSession=null;clothesSession=false;closeShowroomView();lastWorldRender=-Infinity;destroyCharacterPreview();$('quickWheel').hidden=true;running=true;measuringSince=0;measuredFrames=0;$('overlay').hidden=true;audio.unlock().then(()=>audio.setMuted(!profile.settings.audio)).catch(()=>{});}
 function raceEntryReady(){const p=placeById('racecircuit');return serviceNear('racecircuit')&&!activeRace&&!taxiRide&&!profile.life.housing.garage&&!transition&&Math.hypot(car.position.x-p.x,car.position.z-p.z)<=14&&allowed(car.position.x,car.position.z,isBike()?.55:1.23);}
 function openRaceEntrance(){if(!serviceNear('racecircuit'))return guideService('racecircuit');const best=profile.raceTrack.best[profile.car];openPanel(SERVICE_NPCS.racecircuit[0]+' · Trường đua Sông Lô','Đường đua thẳng kín '+TRACK.length+' m · một lượt tính giờ · 4 mốc. Đỗ xe đang sở hữu gần cổng và vào trường đua. Kỷ lục đường thẳng: '+trackTime(best)+'. Vào miễn phí.',[['Vào trường đua · '+models[profile.car].name,()=>{if(!raceEntryReady())return openPanel('Chưa thể vào trường đua','Đỗ xe tại vị trí hợp lệ trong bán kính 14 m quanh cổng, lấy xe khỏi gara nếu đang gửi, rồi gặp NPC lần nữa.',[['Quay lại',resume]]);enterRace();}],['Rời quầy',resume]]);}
 function restartRace(){if(!activeRace)return;activeRace.trial=newTrial();car.position.set(TRACK_START.x,0,TRACK_START.z);car.rotation.set(0,TRACK_START.yaw,0);avatar.position.copy(car.position);speed=0;cameraYaw=TRACK_START.yaw;camera.position.set(TRACK_START.x,4,TRACK_START.z+6);viewSnap=true;clearInput();resume();announce('Bắt đầu tính giờ · Chạy tới vạch đích 400 m.');}
 function enterRace(){if(!raceEntryReady())return;if(!raceMap){raceMap=buildRaceTrack(T,surfaceTextures);scene.add(raceMap);}activeRace={trial:newTrial(),returnCar:car.position.clone(),returnYaw:car.rotation.y,returnAvatar:avatar.position.clone(),returnHeading:cameraYaw,returnView:viewMode};raceMap.visible=true;driving=true;document.body.classList.toggle('driving',true);setView('far');restartRace();}
 function exitRace(){if(!activeRace)return;const old=activeRace;activeRace=null;raceMap.visible=false;driving=false;speed=0;car.position.copy(old.returnCar);car.rotation.set(0,old.returnYaw,0);avatar.position.copy(old.returnAvatar);cameraYaw=old.returnHeading;avatar.rotation.y=cameraYaw;document.body.classList.toggle('driving',false);setView(old.returnView);viewSnap=true;clearInput();saveGame();resume();announce('Đã trở về cổng trường đua.');}
-function openRacePanel(){if(!activeRace)return;const t=activeRace.trial;openPanel(TRACK.name,(t.done?'Đã về đích 400 m':'Tiến độ '+Math.round(Math.min(TRACK.length,Math.max(0,TRACK_START.z-car.position.z)))+'/'+TRACK.length+' m · Mốc '+(t.gate+1)+'/'+TRACK_GATES.length)+' · '+trackTime(t.elapsed)+' · Kỷ lục xe: '+trackTime(profile.raceTrack.best[profile.car]),[['Tiếp tục',resume],['Chạy lại từ vạch xuất phát',restartRace],['Rời trường đua',exitRace]]);}
+function openRacePanel(){if(!activeRace)return;const t=activeRace.trial;openPanel(TRACK.name,(t.done?'Đã về đích 400 m':'Tiến độ '+Math.round(Math.min(TRACK.length,Math.max(0,TRACK_START.z-car.position.z)))+'/'+TRACK.length+' m · Mốc '+(t.gate+1)+'/'+TRACK_GATES.length)+' · '+trackTime(t.elapsed)+' · Kỷ lục xe: '+trackTime(profile.raceTrack.best[profile.car]),[['Tiếp tục',resume],['Chạy lại từ vạch xuất phát',restartRace],['Online · Phòng riêng',()=>openOnline()],['Rời trường đua',exitRace]]);}
 function updateRace(dt){if(!activeRace||activeRace.trial.done)return;if(stepTrial(activeRace.trial,car.position,dt)){const best=recordTrial(profile.raceTrack,profile.car,activeRace.trial);speed=0;saveGame();openRacePanel();announce(best?'Kỷ lục cá nhân mới!':'Đã về đích 400 m!');}}
 $('close').onclick=resume;
 $('startTour10').onclick=startTour;
@@ -1765,7 +1789,7 @@ function arcadeCounterReady(){return activeRetail==='mallmarket'&&shopAction()==
 function openArcadeShop(message=''){
  if(!arcadeCounterReady())return resume();
  const rev=panelRevision+1,valid=()=>!running&&panelRevision===rev&&arcadeCounterReady();
- openPanel('Chị Linh · Quầy sưu tầm Neon','Ví '+profile.cash+' ₫ game. Katana Neon và VIP 10 Energy là vật phẩm giả tưởng, có thể cầm để trưng bày và chơi thử hiệu ứng trong mini-game. '+message,[
+ openPanel('Chị Linh · Quầy sưu tầm Boy Phố','Ví '+profile.cash+' ₫ game. Katana Boy Phố và VIP 10 Black Gold là đạo cụ sưu tầm giả tưởng, có thể cầm để trưng bày và chơi thử hiệu ứng trong mini-game. '+message,[
  ...ARCADE_ITEMS.map(item=>[item.label+' · '+(ownsArcade(profile,item.id)?'Đã sở hữu':item.price+' ₫'),()=>{if(!valid())return;if(ownsArcade(profile,item.id))return openArcadeShop('Bạn đã sở hữu vật phẩm này.');openArcadePurchase(item.id);}]),
  ['Khu thử hiệu ứng Neon',openArcadeSelect],['Quay lại quầy',()=>openRetailCart('mallmarket')],['Rời quầy',resume]]);
 }
@@ -1840,7 +1864,7 @@ function restoreTaxiOnBoot(){const raw=profile.taxiTrip;taxiRestorePending=false
 function openMuiOS(){if(activeRace)return openRacePanel();if(taxiRide)return openTaxi();serviceSession=null;clothesSession=false;const goal=target();openPanel('CityOS · Liên lạc & GPS',formatClock(liveWorld.minutes)+' · Điện thoại dùng liên lạc, GPS và gọi taxi. Các giao dịch khác phải gặp NPC trực tiếp.',[['Maps · '+(goal?goal[2]:'Chọn điểm đến'),openMaps112],['Messages · '+unreadPhone(profile.life.phone)+' tin chưa đọc',openMessages112],['Contacts · Danh bạ NPC',openContacts],['Residents · Sổ cư dân',openResidents],['Social · Danh tiếng & tình bạn',openSocial189],['Taxi · Gọi xe / chuyến đi',openTaxi]]);}
 $('phone').onclick=openMuiOS;
 const backupLink=document.querySelector('.backupLink14');if(backupLink)backupLink.onclick=e=>{e.preventDefault();openSaveCenter();};
-$('menu').onclick=()=>{if(activeRace)return openRacePanel();if(taxiRide)return openTaxi();serviceSession=null;clothesSession=false;openPanel('Sổ tay người chơi','Vật phẩm cá nhân và cài đặt không cần giao dịch. Mọi dịch vụ và nhiệm vụ mới phải gặp NPC.',[['Túi đồ',openInventory],['Traffic · Tình trạng giao thông',openTrafficInfo],['Explore · Sổ khám phá',openCountryside],['GPS · Trung tâm việc làm',()=>setDestination('jobs')],['GPS · Quản lý gara cá nhân',()=>setDestination('residence')],['GPS · Tiệm áo Hiên',()=>setDestination('clothes')],['GPS · Trường đua Sông Lô',()=>setDestination('racecircuit')],['GPS · Nhà đất',()=>setDestination('realestate')],['GPS · Cửa hàng & dịch vụ',openMaps112],['Lái tự do',()=>{switchJob('free');resume();}],['Sao lưu dữ liệu',openSaveCenter],['Cài đặt',()=>$('pause').onclick()],['Quay lại',resume]]);};
+$('menu').onclick=()=>{if(activeRace)return openRacePanel();if(taxiRide)return openTaxi();serviceSession=null;clothesSession=false;openPanel('Sổ tay người chơi','Vật phẩm cá nhân và cài đặt không cần giao dịch. Mọi dịch vụ và nhiệm vụ mới phải gặp NPC.',[['Chơi online · Phòng riêng',()=>openOnline()],['Túi đồ',openInventory],['Traffic · Tình trạng giao thông',openTrafficInfo],['Explore · Sổ khám phá',openCountryside],['GPS · Trung tâm việc làm',()=>setDestination('jobs')],['GPS · Quản lý gara cá nhân',()=>setDestination('residence')],['GPS · Tiệm áo Hiên',()=>setDestination('clothes')],['GPS · Trường đua Sông Lô',()=>setDestination('racecircuit')],['GPS · Nhà đất',()=>setDestination('realestate')],['GPS · Cửa hàng & dịch vụ',openMaps112],['Lái tự do',()=>{switchJob('free');resume();}],['Sao lưu dữ liệu',openSaveCenter],['Cài đặt',()=>$('pause').onclick()],['Quay lại',resume]]);};
 function setQuickWheel(open) {
   if(activeRace){if(open)openRacePanel();return;}
   setHudMenu(false);
@@ -2184,6 +2208,7 @@ function frame(time) {
   if(displayTime>.12){updateHud(body,goal);displayTime=0;}
   nightCinema.update({night,wet:weather.wet>.35,level:quality.level,position:body.position,car,bike:isBike(),headlights:profile.vehicle.headlights,braking:driving&&held('back'),indoors,lights:districtLights,camera,strength:nightStrength(liveWorld.minutes)});
   // Keep gameplay responsive, but cap background world renders behind menus to 8 Hz.
+  tickOnline(time,dt);
   const renderAnchor=running?renderDeadline(time,gameplayRenderAnchor,frameLimit(profile.settings.frameLimit,mobileDevice)):null;
   if((running&&renderAnchor!==null)||photoPending||(!running&&(time<lastWorldRender||time-lastWorldRender>=125))){
     try{const started=performance.now();solarRig.follow(camera.position);renderer.render(scene,camera);renderSubmitMs+=Math.max(0,performance.now()-started);if(running)gameplayRenderAnchor=renderAnchor??time;lastWorldRender=time;worldFrames++;if(photoPending&&(viewMode==='photo'?Math.abs(camera.fov-wantedFov)<.15:activityTimer<.4))takeCityPhoto();}
