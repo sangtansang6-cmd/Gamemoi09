@@ -895,7 +895,7 @@ async function loadSelectedVehicle(index) {
   let spectral=null;
   if(models[index]?.spectral){try{if(!['http:','https:'].includes(globalThis.location?.protocol))throw Error('Cần mở game qua HTTPS');if(spectralPrepared){spectral=spectralPrepared;spectralPrepared=null;}else{const source=await loadSpectralSource();if(token!==vehicleLoadToken)return;spectral=prepareSpectral(T,source);}}catch(e){if(token===vehicleLoadToken){equip(0);queueMicrotask(()=>announce('Spectral chưa tải được; đã giữ xe dự phòng. '+e.message));}return;}}
   for(const child of playerCar.fallback) child.visible=true;
-  if(playerCar.loaded) {const old=playerCar.loaded;car.remove(old);if(old.userData.premiumLocal){disposePremiumCar(old);}else if(old.userData.kind&&!old.userData.imported){disposeDisplay(old);}else{const mats=new Set();old.traverse(o=>{if(o.isMesh){if((old.userData.kind&&!old.userData.imported)||old.userData.ownedGeometry)o.geometry?.dispose();for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)mats.add(m);}});mats.forEach(m=>{if(old.userData.kind&&!old.userData.imported)m.bumpMap?.dispose();m.dispose();});}playerCar.loaded=null;playerCar.doors=[];playerCar.wheels=[];}
+  if(playerCar.loaded) {const old=playerCar.loaded;disposeImportedABDashboard(old);car.remove(old);if(old.userData.premiumLocal){disposePremiumCar(old);}else if(old.userData.kind&&!old.userData.imported){disposeDisplay(old);}else{const mats=new Set();old.traverse(o=>{if(o.isMesh){if((old.userData.kind&&!old.userData.imported)||old.userData.ownedGeometry)o.geometry?.dispose();for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)mats.add(m);}});mats.forEach(m=>{if(old.userData.kind&&!old.userData.imported)m.bumpMap?.dispose();m.dispose();});}playerCar.loaded=null;playerCar.doors=[];playerCar.wheels=[];}
   if(spectral){car.add(spectral.root);playerCar.loaded=spectral.root;playerCar.wheels=spectral.wheels;playerCar.doors=[];for(const child of playerCar.fallback)child.visible=false;applyVehiclePaint();announce('Đã nạp mô hình Spectral GT RS thật.');return;}
   if(models[index]?.supercar){
     const {root,wheels,doors,hatch}=buildSupercar(T,models[index]);car.add(root);playerCar.loaded=root;playerCar.wheels=wheels;playerCar.doors=doors;playerCar.hatch=hatch;for(const child of playerCar.fallback)child.visible=false;applyVehiclePaint();
@@ -1037,6 +1037,34 @@ let health=100,collisionCooldown=0,jumpVelocity=0;
 const SIGNAL_MODES=['off','left','right','hazard'];let signalMode='off';
 function toggleRgbCustom(){toggleVehicleRGB(profile,profile.car,models[profile.car]);applyVehicleLights();saveGame();}
 function setGlow(mesh,color,on,intensity=2.6){if(!mesh?.material)return;mesh.material.emissive?.setHex(on?color:0x000000);mesh.material.emissiveIntensity=on?intensity:0;}
+// AB160 V12: dashboard driven only by actual simulation state.
+const importedABDashboards = new WeakMap();
+function abImportedDisplayState(speed, {headlights=false, driving=false, braking=false, signal='off', blink=false}={}) {
+  return {kmh:Math.min(999,Math.max(0,Math.round(Math.abs(Number.isFinite(speed)?speed:0)*3.6))),headlights:!!headlights,engine:!!driving,braking:!!braking,left:!!blink&&(signal==='left'||signal==='hazard'),right:!!blink&&(signal==='right'||signal==='hazard')};
+}
+function updateImportedABDashboard(root,speed,opts) {
+  if(!root?.userData?.imported||root.userData.kind!=='ab')return false;
+  let state=importedABDashboards.get(root);
+  if(!state){
+    const mesh=root.getObjectByName('AB160_Dashboard_Display');
+    if(!mesh?.isMesh||!mesh.material||Array.isArray(mesh.material))return false;
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+    const ctx=canvas.getContext('2d');if(!ctx)return false;
+    const texture=new T.CanvasTexture(canvas);texture.flipY=false;texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;
+    mesh.material.map=texture;mesh.material.color?.setHex(0xffffff);mesh.material.toneMapped=false;mesh.material.needsUpdate=true;
+    state={ctx,texture,last:''};importedABDashboards.set(root,state);
+  }
+  const v=abImportedDisplayState(speed,opts),key=JSON.stringify(v);if(key===state.last)return false;
+  const c=state.ctx;c.fillStyle='#08141c';c.fillRect(0,0,512,256);c.strokeStyle='#345563';c.lineWidth=4;c.strokeRect(8,8,496,240);
+  const label=(str,x,y,size,color,align='center')=>{c.font='bold '+size+'px system-ui, sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(str,x,y);};
+  label('AB 160 / DIGITAL',26,33,24,'#b5d3df','left');label(v.engine?'ON':'OFF',482,33,23,v.engine?'#7cf3ae':'#81949f','right');
+  c.strokeStyle='#274351';c.lineWidth=2;c.beginPath();c.moveTo(26,55);c.lineTo(486,55);c.moveTo(26,205);c.lineTo(486,205);c.stroke();
+  label(String(v.kmh).padStart(3,'0'),256,122,112,'#d6f7ff');label('km/h',256,182,25,'#8dc9de');
+  label('◀',42,226,22,v.left?'#72f4a4':'#445962');label('LED',125,226,22,v.headlights?'#71c9ff':'#445962');label('BRAKE',256,226,22,v.braking?'#ff7474':'#445962');label('▶',465,226,22,v.right?'#72f4a4':'#445962');
+  state.last=key;state.texture.needsUpdate=true;return true;
+}
+function disposeImportedABDashboard(root){const d=importedABDashboards.get(root);if(d){d.texture.dispose();importedABDashboards.delete(root);}}
+
 function applyVehicleLights(time=performance.now(),braking=false,event=null) {
   const headOn=profile.vehicle.headlights;
   playerCar.headlamps.forEach(mesh=>setGlow(mesh,0xffe8a7,headOn,3.2));
@@ -1050,6 +1078,7 @@ function applyVehicleLights(time=performance.now(),braking=false,event=null) {
     if(!ab&&object.name.startsWith('Signal_'))setGlow(object,0xff9d2e,blink&&(signalMode==='hazard'||signalMode==='left'&&object.userData.side<0||signalMode==='right'&&object.userData.side>0),4);
   }}
   if(ab)updateABDashboard(root,driving?speed:0);
+  if(root?.userData?.imported&&root.userData.kind==='ab')updateImportedABDashboard(root,driving?speed:0,{headlights:headOn,driving:running&&driving&&!transition,braking:driving&&braking,signal:signalMode,blink});
   if(['wave','exciter','winner'].includes(root?.userData?.kind))updateWaveDashboard(root,driving?speed:0);
   if(['vision','sh','vario'].includes(root?.userData?.kind))updateVisionDashboard(root,driving?speed:0);
   if(ab)updateABEffects(root,time,{headlights:headOn,driving,braking,signal:signalMode,active:running&&driving&&!transition&&!indoors&&!detached(viewMode)},event);
