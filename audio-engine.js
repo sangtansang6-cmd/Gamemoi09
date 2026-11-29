@@ -106,6 +106,33 @@ export function ambienceFor(weather) {
   return {rain:{rain:.8,wind:.28},fog:{rain:0,wind:.18},cloudy:{rain:0,wind:.22},clear:{rain:0,wind:.08}}[weather]??{rain:0,wind:.08};
 }
 export function engineEvent(previous,next){if(!next||!previous||previous.id!==next.id)return null;if(!previous.running&&next.running)return 'start';if(previous.running&&!next.running)return 'stop';if(next.running&&!next.cvt&&previous.gear!==next.gear)return 'shift';return null;}
+// V14.2: audio samples stored locally, separate from game saves.
+export const AB_AUDIO_SLOTS=Object.freeze(['idle','start','stop','backfire-1','backfire-2','backfire-3']);
+export const AB_AUDIO_MAX_BYTES=4*1024*1024;
+export function validABAudioSlot(name){return AB_AUDIO_SLOTS.includes(name);}
+function abAudioDB(){
+ return new Promise((resolve,reject)=>{
+  if(!globalThis.indexedDB)return reject(Error('IndexedDB unavailable'));
+  const request=globalThis.indexedDB.open('tq-city-ab-audio',1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('samples'))request.result.createObjectStore('samples');};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);request.onblocked=()=>reject(Error('Audio database blocked'));
+ });
+}
+async function abAudioTransaction(mode,action){
+ const db=await abAudioDB();
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('samples',mode);
+  let req;try{req=action(tx.objectStore('samples'));}catch(e){reject(e);return;}
+  tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error||req.error);tx.onabort=()=>reject(tx.error||Error('Audio storage aborted'));
+ });}finally{db.close();}
+}
+export async function readABAudio(name){if(!validABAudioSlot(name))throw Error('Invalid audio slot');return abAudioTransaction('readonly',store=>store.get(name));}
+export async function saveABAudio(name,bytes,meta={}){
+ if(!validABAudioSlot(name)||!(bytes instanceof ArrayBuffer)||bytes.byteLength<1||bytes.byteLength>AB_AUDIO_MAX_BYTES)throw Error('Invalid audio file');
+ return abAudioTransaction('readwrite',store=>store.put({bytes,filename:String(meta.filename||'audio').slice(0,150),credit:String(meta.credit||'').slice(0,300),duration:Number(meta.duration)||0},name));
+}
+export async function removeABAudio(name){if(!validABAudioSlot(name))throw Error('Invalid audio slot');return abAudioTransaction('readwrite',store=>store.delete(name));}
+
 export function createAudioEngine() {
   let context=null,master=null,engine=null,engineGain=null,engineFilter=null,engineBass=null,bassGain=null,airGain=null,voiceId=null,voiceWaves=new Map(),rainGain=null,windGain=null,nextDrum=0,beat=0,trafficBus=null,riverBus=null,drumBus=null,nextStep=0,muted=false;
   const backfire=createBackfireSequencer(),popBuffers=new Map(),activePops=new Set();
@@ -114,14 +141,18 @@ export function createAudioEngine() {
   // V14.1: optional local, licensed field recordings; never fetch third-party URLs.
   let recordedPackPromise=null,recordedLoop=null,recordedLoopGain=null;
   const recordedBuffers=new Map();
-  const recordedNames=['idle','start','stop','backfire-1','backfire-2','backfire-3'];
+  const recordedNames=AB_AUDIO_SLOTS;
   function loadRecordedPack(){
     if(recordedPackPromise)return recordedPackPromise;
     recordedPackPromise=Promise.allSettled(recordedNames.map(async name=>{
+      const local=await readABAudio(name).catch(()=>null);
+      if(local?.bytes instanceof ArrayBuffer&&local.bytes.byteLength<=AB_AUDIO_MAX_BYTES){
+        try{const decoded=await context.decodeAudioData(local.bytes.slice(0));if(decoded.duration>.04&&decoded.duration<=30){recordedBuffers.set(name,decoded);return;}}catch{}
+      }
       const response=await fetch(new URL('./assets/audio/ab160/'+name+'.mp3',import.meta.url));
       if(!response.ok)throw Error('sample unavailable');
       const bytes=await response.arrayBuffer();
-      if(bytes.byteLength>4*1024*1024)throw Error('sample too large');
+      if(bytes.byteLength>AB_AUDIO_MAX_BYTES)throw Error('sample too large');
       const buffer=await context.decodeAudioData(bytes);
       if(buffer.duration>.04&&buffer.duration<=30)recordedBuffers.set(name,buffer);
     })).then(()=>recordedBuffers.size);
