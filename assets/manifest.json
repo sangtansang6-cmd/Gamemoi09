@@ -81,6 +81,17 @@
       "source": "https://sketchfab.com/3d-models/concept-modern-family-house-with-pool-ade7caf1843a467a8a82c683c2618949",
       "sha256": "2c7045da5c77137eec3dd0fe0385738236424fbca12014252434b7080be77d79",
       "lod": 0
+    },
+    {
+      "id": "bike-ab-v18-mobile",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/ab160-v18-mobile.glb",
+      "license": "Original project asset — user-provided reference and generated adaptation",
+      "author": "Tuyên Quang City",
+      "sha256": "d5aed68c3695b272eff6c2ebab82f82d7b3bf49218d774410dc6e5fb68945c92",
+      "lod": 1,
+      "optional": true
     }
   ]
 }
