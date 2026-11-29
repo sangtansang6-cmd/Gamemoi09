@@ -24,6 +24,14 @@ export function validateAssetManifest(manifest) {
   return {ok: errors.length === 0, errors};
 }
 
+// AB160 V18: local Studio override takes priority; optional bundled file can be installed without changing code.
+export const AB160_BUNDLE_PATH='assets/vehicles/ab160-v18-mobile.glb';
+export async function loadAB160Bytes(){
+ const local=await readCustomModel('bike-ab');
+ if(local?.buffer){try{if(!compatibility(inspectGLB(local.buffer),'bike-ab').length)return local.buffer;}catch{}}
+ try{const response=await fetch(new URL(AB160_BUNDLE_PATH,import.meta.url));if(!response.ok)return null;const length=Number(response.headers.get('content-length')||0);if(length>12*1024*1024)return null;const bytes=await response.arrayBuffer();return compatibility(inspectGLB(bytes),'bike-ab').length?null:bytes;}catch{return null;}
+}
+
 export function createAssetManager({manifestUrl = 'assets/manifest.json', onStatus = () => {}} = {}) {
   let manifestPromise;
   let loaderPromise;
@@ -56,7 +64,7 @@ export function createAssetManager({manifestUrl = 'assets/manifest.json', onStat
       // V17: saved local models are independent of the network manifest.
       onStatus('loading', id);
       let gltf, customLoaded=false, asset=null;
-      const custom=await readCustomModel(id);
+      const custom=id==='bike-ab'?{buffer:await loadAB160Bytes()}:await readCustomModel(id);
       if(custom?.buffer){try{
         const info=inspectGLB(custom.buffer);
         if(compatibility(info,id).length)throw Error('Model incompatible');
