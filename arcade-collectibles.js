@@ -1,15 +1,15 @@
 // V19: fictional collectible props and abstract light-target arcade.
 export const ARCADE_ITEMS=Object.freeze([
- Object.freeze({id:'katana',label:'Katana Boy Phố',price:850,color:0xd8e1e7,action:'Chém ánh sáng'}),
- Object.freeze({id:'vip10',label:'VIP 10 Black Gold',price:1500,color:0xe6bd63,action:'Bắn năng lượng'})
+ Object.freeze({id:'katana',label:'Katana Hắc Ngân · Trưng bày',price:850,color:0xd8e1e7,action:'Chọn ánh bạc',description:'Vỏ đen bóng, viền bạc, hoa văn vàng và dây đeo trang trí.'}),
+ Object.freeze({id:'vip10',label:'VIP 10 Black Gold · Đạo cụ ảo',price:1500,color:0xe6bd63,action:'Chọn ánh vàng',description:'Vật phẩm gaming đen vàng với lõi pha lê và biểu tượng X.'})
 ]);
 export const arcadeItem=id=>ARCADE_ITEMS.find(x=>x.id===id);
 export function normalizeArcade(raw){
- const owned=ARCADE_ITEMS.filter(i=>raw?.owned?.includes?.(i.id)&&Array.isArray(raw.owned)).map(i=>i.id);
- const best=Number.isSafeInteger(raw?.best)&&raw.best>=0?Math.min(1000,raw.best):0;
+ const owned=ARCADE_ITEMS.filter(i=>Array.isArray(raw?.owned)&&raw.owned.includes(i.id)).map(i=>i.id);
+ const best=Number.isSafeInteger(raw?.best)&&raw.best>=0?Math.min(100,raw.best):0;
  return {owned,best};
 }
-export function ownsArcade(profile,id){return !!arcadeItem(id)&&profile?.life?.retail?.arcade?.owned?.includes(id)===true;}
+export function ownsArcade(profile,id){return !!arcadeItem(id)&&normalizeArcade(profile?.life?.retail?.arcade).owned.includes(id);}
 export function purchaseArcade(profile,id){
  const item=arcadeItem(id);if(!item||!profile?.life?.retail)return {ok:false,message:'Vật phẩm không hợp lệ.'};
  const state=normalizeArcade(profile.life.retail.arcade);
