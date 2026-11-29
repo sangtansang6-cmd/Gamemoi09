@@ -1,4 +1,4 @@
-const CACHE = 'tuyen-quang-city-v2002-ab-v18-premium';
+const CACHE = 'tuyen-quang-city-v2002-ab-v181-straight-race';
 const CORE = [
   './', './index.html', './save-center.html', './save-center-ui.js', './save-center-core.js', './style.css', './manifest.webmanifest', './game.js', './interactive-items.js', './npc-routines.js', './npc-navigation.js', './npc-dialogue.js', './npc-social.js', './luxury-interior.js', './vehicle-animation.js', './vehicle-limits.js', './cinematic-camera.js', './ab-premium-fx.js', './race-track.js', './surface-textures.js', './vietnam-townhouses.js', './architecture-materials.js', './nature.js', './lighting.js', './weather.js', './taxi-service.js', './city-life.js', './business.js', './eco-district.js', './farming.js', './countryside.js', './highway-world.js', './terrain.js', './countryside-world.js', './daily-life.js', './phone.js', './housing.js', './retail.js', './workshop.js', './dealership.js', './showroom.js', './expansion-world.js', './civic-district.js', './luxury-district.js', './apartment-district.js', './mall-district.js', './industrial-district.js', './transport-district.js', './imported-home.js', './night-cinema.js', './supercars.js', './premium-cars.js', './spectral.js', './vietnam-bikes.js', './scenic-v11.js', './water.js', './visual-v9.js', './reborn.js', './model-studio.html', './ab-audio-studio.html', './model-studio.js', './model-studio-core.js', './free-models.js', './street.js', './character.js',
   './experience.js', './festival.js', './festival-rules.js', './living-city.js', './quality.js', './save.js', './asset-system.js', './world-system.js', './audio-engine.js', './engine-lighting.js', './drive-dynamics.js', './vehicle-physics.js', './mission-system.js', './navigation.js', './streaming.js', './city-collision.js', './offline-models.js', './three.module.js', './assets/manifest.json',
@@ -8,7 +8,7 @@ const CORE = [
 ];
 
 // Versioned, allowlisted caching. Old clients keep their worker until closed; no forced activation.
-const OPTIONAL=['./assets/buildings/concept_modern_family_house_with_pool.glb','./assets/vehicles/lamborghini-aventador.glb','./assets/vehicles/ferrari-laferrari.glb','./assets/vehicles/bugatti-eisenberg.glb'];
+const OPTIONAL=['./assets/vehicles/ab160-v18-mobile.glb','./assets/buildings/concept_modern_family_house_with_pool.glb','./assets/vehicles/lamborghini-aventador.glb','./assets/vehicles/ferrari-laferrari.glb','./assets/vehicles/bugatti-eisenberg.glb'];
 const scope=self.registration.scope;
 const urls=new Set([...CORE,...OPTIONAL].map(path=>new URL(path,scope).href));
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE.map(path=>new Request(new URL(path,scope),{cache:'reload'}))))));
