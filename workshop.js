@@ -11,6 +11,7 @@ export function normalizeWorkshop(raw){const condition={};for(let i=0;i<VEHICLE_
 export const AB160_LOOKS=Object.freeze({
  rim:Object.freeze([{id:'silver',label:'Bạc nguyên bản',color:0xbfc8d0,cost:0},{id:'gold',label:'Vàng champagne',color:0xc9a76d,cost:80},{id:'black',label:'Đen graphite',color:0x30343b,cost:70}].map(Object.freeze)),
  shock:Object.freeze([{id:'gold',label:'Vàng nguyên bản',color:0xe8a42e,cost:0},{id:'silver',label:'Bạc',color:0xc5c9ce,cost:65},{id:'red',label:'Đỏ Candy',color:0xc72d46,cost:65}].map(Object.freeze)),
+ seat:Object.freeze([{id:'stock',label:'Da đen nguyên bản',cost:0},{id:'graphite',label:'Da graphite',color:0xa9b9c9,cost:55},{id:'brown',label:'Da nâu',color:0xd4a272,cost:65}].map(Object.freeze)),
  led:Object.freeze([{id:'stock',label:'LED xanh trắng nguyên bản',cost:0},{id:'white',label:'LED trắng',cost:35},{id:'rgb',label:'LED RGB trưng bày',cost:80}].map(Object.freeze))
 });
 export function normalizeAB160Look(raw){
@@ -42,6 +43,7 @@ export function recolorAB160Pixels(data,color){
 const abPaintCache=new WeakMap();
 export function disposeImportedABLook(root){const state=abPaintCache.get(root);if(state){for(const m of state.paint)if(m.map===state.variant){m.map=state.baseMap;m.needsUpdate=true;}state.variant?.dispose();abPaintCache.delete(root);}}
 export function supportsAB160Look(root){return Boolean(root?.userData?.imported&&root.userData.kind==='ab'&&root.getObjectByName('AB160_Body_Static')&&root.getObjectByName('AB160_Front_Rim_Polished')&&root.getObjectByName('AB160_Shock_L_Coil'));}
+export function supportsAB160Seat(root){let found=false;root?.traverse(o=>{if(o.isMesh&&(Array.isArray(o.material)?o.material:[o.material]).some(m=>m?.name==='V18_Seat_Leather'))found=true;});return found;}
 export function applyImportedABLook(T,root,look,color,stockPaint=false){
  if(!supportsAB160Look(root))return false;
  let state=abPaintCache.get(root);
@@ -66,6 +68,7 @@ export function applyImportedABLook(T,root,look,color,stockPaint=false){
  for(const m of state.materials){
   const original=state.originals.get(m);if(!original)continue;
   if(/^V5_Polished_Alloy$/.test(m.name)){const option=AB160_LOOKS.rim.find(o=>o.id===look.rim);if(option&&option.id!=='silver')m.color.setHex(option.color);else m.color.copy(original);}
+  if(m.name==='V18_Seat_Leather'){const option=AB160_LOOKS.seat.find(o=>o.id===look.seat);if(option?.color)m.color.copy(original).multiply(new T.Color(option.color));else m.color.copy(original);}
   if(/^V6_(Anodized_Gold|Gold_Spring)$/.test(m.name)){const option=AB160_LOOKS.shock.find(o=>o.id===look.shock);if(option&&option.id!=='gold')m.color.setHex(option.color);else m.color.copy(original);}
  }
  return true;
