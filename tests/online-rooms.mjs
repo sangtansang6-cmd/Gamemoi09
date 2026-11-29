@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {createRooms,cleanPose,ROOM_TTL} from '../online-rooms.mjs';
+import {createOnlineClient} from '../online-client.js';
+let clock=0,counter=0;
+const rooms=createRooms({randomCode:()=> (++counter).toString(16).padStart(8,'0').toUpperCase(),randomToken:()=> (++counter).toString(16).padStart(48,'0'),clock:()=>clock});
+const pose={zone:'city',x:1,y:0,z:2,yaw:0,mode:'walk'};
+const a=rooms.create(),b=rooms.join(a.room);
+assert.equal(a.room,b.room);assert.notEqual(a.token,b.token);
+assert.equal(rooms.sync(a.room,a.token,pose).count,2);
+assert.equal(rooms.sync(b.room,b.token,pose).players[0].id,a.id);
+assert(!('token' in rooms.sync(b.room,b.token,pose).players[0]));
+assert(rooms.sync(a.room,'wrong',pose).error);
+assert.equal(cleanPose({...pose,x:Infinity}),null);
+assert.equal(cleanPose({...pose,zone:'bad'}),null);
+for(let i=0;i<6;i++)rooms.join(a.room);assert(rooms.join(a.room).error);
+rooms.leave(a.room,b.token);assert(!rooms.join(a.room).error);
+clock=ROOM_TTL+1;rooms.sweep();assert(rooms.join(a.room).error);
+const fetcher=async(url,options)=>{
+ const action=url.split('/').at(-1),p=JSON.parse(options.body);
+ const result=action==='create'?rooms.create():action==='join'?rooms.join(p.room):action==='sync'?rooms.sync(p.room,p.token,p.pose):rooms.leave(p.room,p.token);
+ return {ok:!result.error,status:result.error?400:200,headers:{get:()=> 'application/json'},json:async()=>result};
+};
+const x=createOnlineClient({fetcher}),y=createOnlineClient({fetcher});
+await x.enter();await y.enter(x.snapshot().room);x.tick(1000,pose);y.tick(1000,{...pose,mode:'bike'});
+await new Promise(r=>setTimeout(r,10));x.tick(2000,pose);await new Promise(r=>setTimeout(r,10));
+assert.equal(x.snapshot().count,2);assert.equal(x.snapshot().players[0].mode,'bike');assert(!('token' in x.snapshot()));
+await y.leave();x.tick(3000,pose);await new Promise(r=>setTimeout(r,10));assert.equal(x.snapshot().count,1);await x.leave();assert.equal(x.snapshot().room,null);
+console.log('PASS room capacity, access, expiry, data validation and two mocked clients');
