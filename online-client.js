@@ -23,9 +23,9 @@ export function createOnlineClient({fetcher=globalThis.fetch,onChange=()=>{}}={}
  function reset(){epoch++;session=null;players=[];race=null;count=0;status='offline';requesting=false;emit();}
  async function leave(){const old=session;reset();if(old)try{await request('leave',{room:old.room,token:old.token});}catch{}}
  function acceptRace(raw){
-  if(!raw||typeof raw.id!=='string'||!Number.isFinite(raw.startMs)||!Number.isFinite(raw.serverMs)||!Array.isArray(raw.participants)||!Array.isArray(raw.results)){race=null;return;}
+  if(!raw||raw.course!=='straight10000'||typeof raw.id!=='string'||!Number.isFinite(raw.startMs)||!Number.isFinite(raw.serverMs)||!Array.isArray(raw.participants)||!Array.isArray(raw.results)){race=null;return;}
   const localStartMs=race?.id===raw.id?race.localStartMs:Date.now()+raw.startMs-raw.serverMs;
-  race={id:raw.id,localStartMs,participants:raw.participants.filter(Number.isSafeInteger).slice(0,8),results:raw.results.filter(x=>Number.isSafeInteger(x.id)&&Number.isFinite(x.ms)&&x.ms>=0&&x.ms<=180000).slice(0,8)};
+  race={id:raw.id,localStartMs,participants:raw.participants.filter(Number.isSafeInteger).slice(0,8),results:raw.results.filter(x=>Number.isSafeInteger(x.id)&&Number.isFinite(x.ms)&&x.ms>=0&&x.ms<=1800000).slice(0,8)};
  }
  async function startRace(pose){
   if(!session||busy||requesting)throw Error('Đang đồng bộ, hãy thử lại.');
@@ -38,7 +38,7 @@ export function createOnlineClient({fetcher=globalThis.fetch,onChange=()=>{}}={}
   const current=session,generation=epoch;requesting=true;lastPoll=time;
   request('sync',{room:current.room,token:current.token,pose,round:report.round??null,finished:report.finished===true}).then(result=>{
    if(generation!==epoch)return;
-   players=Array.isArray(result.players)?result.players.filter(p=>Number.isSafeInteger(p.id)&&p.id!==current.id&&['city','race','hidden'].includes(p.zone)&&[p.x,p.y,p.z,p.yaw].every(Number.isFinite)).slice(0,7):[];
+   players=Array.isArray(result.players)?result.players.filter(p=>Number.isSafeInteger(p.id)&&p.id!==current.id&&['city','race','race10','hidden'].includes(p.zone)&&[p.x,p.y,p.z,p.yaw].every(Number.isFinite)).slice(0,7):[];
    count=Math.max(1,Math.min(8,Number(result.count)||1));acceptRace(result.race);status='connected';failures=0;emit();
   }).catch(e=>{if(generation!==epoch)return;if(e.status===400||e.status===403){reset();return;}status='reconnecting';players=[];if(++failures>=6)reset();else emit();}).finally(()=>{if(generation===epoch)requesting=false;});
  }
