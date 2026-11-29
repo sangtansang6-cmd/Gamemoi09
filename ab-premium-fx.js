@@ -52,3 +52,26 @@ export function updateABEffects(root,time,opts={},event=null){
 }
 export function hasABEffects(root){return rigs.has(root);}
 export function vehicleLampList(root){const list=[];root?.traverse(o=>{if(o.isMesh&&/^(Headlamp_|Taillamp_|Signal_)/.test(o.name))list.push(o);});return list;}
+
+// Imported AB160: independent cosmetic flash, no modification of imported lamp materials.
+// This effect is an authored game visual, not a simulation of physical combustion.
+const importedFlashes=new WeakMap();
+export function attachImportedABFlash(T,root){
+ if(root?.userData?.kind!=='ab'||!root.userData.imported)return null;
+ if(importedFlashes.has(root))return importedFlashes.get(root);
+ const g=new T.Group();g.name='AB_ImportedArcadeFlash';root.updateMatrixWorld(true);
+ const anchor=root.getObjectByName('AB_ExhaustTip')||root.getObjectByName('ExhaustTip');
+ if(anchor){g.position.copy(root.worldToLocal(anchor.getWorldPosition(new T.Vector3())));}
+ else g.position.set(.22,.36,.84);
+ const m=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0xffbd65,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+ m.scale.set(.065,.065,.12);g.add(m);g.visible=false;root.add(g);const state={g,m,until:-Infinity};importedFlashes.set(root,state);return state;
+}
+export function updateImportedABFlash(root,time,active,event=null){
+ const state=importedFlashes.get(root);if(!state)return;
+ if(!active){state.until=-Infinity;state.g.visible=false;return;}
+ if(event)state.until=time+100;
+ const fade=Math.max(0,Math.min(1,(state.until-time)/100));state.g.visible=fade>0;state.m.material.opacity=.65*fade;state.g.scale.setScalar(.55+.45*fade);
+}
+export function disposeImportedABFlash(root){
+ const state=importedFlashes.get(root);if(!state)return;root.remove(state.g);state.m.geometry.dispose();state.m.material.dispose();importedFlashes.delete(root);
+}
