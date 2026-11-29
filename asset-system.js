@@ -26,10 +26,21 @@ export function validateAssetManifest(manifest) {
 
 // AB160 V18: local Studio override takes priority; optional bundled file can be installed without changing code.
 export const AB160_BUNDLE_PATH='assets/vehicles/ab160-v18-mobile.glb';
+export const AB160_SHARED_URL='https://frbgtlonocghkkvgueko.supabase.co/storage/v1/object/public/tq-city-models/ab160-v18-mobile.glb';
+const AB160_HASH='d5aed68c3695b272eff6c2ebab82f82d7b3bf49218d774410dc6e5fb68945c92';
+export async function loadSharedAB160Bytes(){
+ for(const url of [new URL(AB160_BUNDLE_PATH,import.meta.url),AB160_SHARED_URL])try{
+  const res=await fetch(url);if(!res.ok||Number(res.headers.get('content-length')||0)>2838700)continue;
+  const bytes=await res.arrayBuffer();if(bytes.byteLength!==2838700)continue;
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(hash===AB160_HASH&&!compatibility(inspectGLB(bytes),'bike-ab').length)return bytes;
+ }catch{}
+ return null;
+}
 export async function loadAB160Bytes(){
  const local=await readCustomModel('bike-ab');
  if(local?.buffer){try{if(!compatibility(inspectGLB(local.buffer),'bike-ab').length)return local.buffer;}catch{}}
- try{const response=await fetch(new URL(AB160_BUNDLE_PATH,import.meta.url));if(!response.ok)return null;const length=Number(response.headers.get('content-length')||0);if(length>12*1024*1024)return null;const bytes=await response.arrayBuffer();return compatibility(inspectGLB(bytes),'bike-ab').length?null:bytes;}catch{return null;}
+ return loadSharedAB160Bytes();
 }
 
 export function createAssetManager({manifestUrl = 'assets/manifest.json', onStatus = () => {}} = {}) {
