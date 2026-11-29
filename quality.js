@@ -1,14 +1,14 @@
 // Four manual presets and automatic adaptation. Legacy save names still accepted.
 export const QUALITY_MODES=['auto','low','medium','high','ultra'];
 export const QUALITY_LEVELS={
- low:{label:'LOW',maxPixelRatio:.85,pixels:500000,npcDensity:.55,shadows:false,rain:180,shadowSize:512},
- medium:{label:'MEDIUM',maxPixelRatio:1.35,pixels:1100000,npcDensity:.75,shadows:true,rain:350,shadowSize:512},
- high:{label:'HIGH',maxPixelRatio:1.8,pixels:1800000,npcDensity:1,shadows:true,rain:500,shadowSize:1024},
- ultra:{label:'ULTRA',maxPixelRatio:2,pixels:2600000,npcDensity:1,shadows:true,rain:700,shadowSize:1024}
+ low:{label:'LOW',maxPixelRatio:1.1,pixels:680000,npcDensity:.55,shadows:false,rain:180,shadowSize:512},
+ medium:{label:'MEDIUM',maxPixelRatio:1.5,pixels:1250000,npcDensity:.75,shadows:true,rain:350,shadowSize:512},
+ high:{label:'HIGH',maxPixelRatio:1.85,pixels:1900000,npcDensity:1,shadows:true,rain:500,shadowSize:1024},
+ ultra:{label:'ULTRA',maxPixelRatio:2.1,pixels:2600000,npcDensity:1,shadows:true,rain:700,shadowSize:1024}
 };
 export const SLOW_FPS=26,FAST_FPS=57,SLOW_SECONDS=3,FAST_SECONDS=10;
 export function normalizeMode(mode){return mode==='potato'?'low':mode==='cinematic'?'ultra':QUALITY_MODES.includes(mode)?mode:'auto';}
-export function createQuality(mode='auto',mobile=false){mode=normalizeMode(mode);return {mode,level:mode==='auto'?(mobile?'low':'medium'):mode,mobile,scale:1,slow:0,fast:0,recommended:mobile?'low':'medium'};}
+export function createQuality(mode='auto',mobile=false){mode=normalizeMode(mode);return {mode,level:mode==='auto'?'medium':mode,mobile,scale:1,slow:0,fast:0,recommended:'medium'};}
 const levels=QUALITY_MODES.slice(1);
 export function sampleFps(state,fps,limit=0){
  if(!Number.isFinite(fps)||fps<=0)return false;
@@ -20,7 +20,7 @@ export function sampleFps(state,fps,limit=0){
  if(state.fast>=FAST_SECONDS){state.fast=0;state.recommended=levels[Math.min(state.mobile?2:3,idx+1)];if(state.mode!=='auto')return false;if(state.scale<1){state.scale=Math.min(1,Math.round((state.scale+.05)*100)/100);return true;}if(idx<(state.mobile?2:3)){state.level=levels[idx+1];state.scale=.9;return true;}}
  return false;
 }
-export function pixelRatioFor(state,dpr,width,height){const q=QUALITY_LEVELS[normalizeMode(state.level)]||QUALITY_LEVELS.medium;return Math.min(dpr,q.maxPixelRatio,Math.sqrt(q.pixels*(state.mobile?.72:1)/Math.max(1,width*height)))*(state.scale??1);}
+export function pixelRatioFor(state,dpr,width,height){const q=QUALITY_LEVELS[normalizeMode(state.level)]||QUALITY_LEVELS.medium;return Math.min(dpr,q.maxPixelRatio,Math.sqrt(q.pixels*(state.mobile?.9:1)/Math.max(1,width*height)))*(state.scale??1);}
 export function nextMode(mode){return QUALITY_MODES[(QUALITY_MODES.indexOf(normalizeMode(mode))+1)%QUALITY_MODES.length];}
 // Render cadence is independent from the simulation callback cadence.
 export const FRAME_LIMITS=['auto','30','60','unlimited'];
