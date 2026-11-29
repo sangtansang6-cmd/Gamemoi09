@@ -69,7 +69,7 @@ import {createSolarRig,structuralCaster,markActorShadows} from './lighting.js';
 import {createWeatherRig} from './weather.js';
 import {CINEMA_SHOTS,PHOTO_LENSES,PHOTO_SPEEDS,createPhotoSettings,photoAction,shotPose,directionAngles,lensFov,stepLens,freeMove} from './cinematic-camera.js';
 import {attachABEffects,updateABEffects,hasABEffects,vehicleLampList,attachImportedABFlash,updateImportedABFlash,disposeImportedABFlash} from './ab-premium-fx.js';
-const BUILD_ID='V19.9-COLLECTOR';
+const BUILD_ID='V19.9.1-GREEN-PULSE';
 const abBackfire=createBackfireSequencer();
 const lampCache=new WeakMap();
 const nature=createNature(T);
@@ -1821,7 +1821,7 @@ function arcadeCounterReady(){return activeRetail==='mallmarket'&&shopAction()==
 function openArcadeShop(message=''){
  if(!arcadeCounterReady())return resume();
  const rev=panelRevision+1,valid=()=>!running&&panelRevision===rev&&arcadeCounterReady();
- openPanel('Chị Linh · Quầy sưu tầm Boy Phố','Ví '+profile.cash+' ₫ game. Katana Hắc Ngân và VIP 10 Black Gold là đạo cụ sưu tầm ảo. Xem mẫu, mua bằng tiền game, trang bị hoặc chơi ghép màu. '+message,[
+ openPanel('Chị Linh · Quầy sưu tầm Boy Phố','Ví '+profile.cash+' ₫ game. Katana Hắc Ngân và VIP 10 Green Pulse là đạo cụ sưu tầm ảo. Xem mẫu, mua bằng tiền game, trang bị hoặc chơi ghép màu. '+message,[
  ...ARCADE_ITEMS.map(item=>[item.label+' · '+(ownsArcade(profile,item.id)?'Đã sở hữu':item.price+' ₫'),()=>{if(!valid())return;if(ownsArcade(profile,item.id))return openArcadeShop('Bạn đã sở hữu vật phẩm này.');openArcadePurchase(item.id);}]),
  ['Khu trò chơi ghép màu',openArcadeSelect],['Quay lại quầy',()=>openRetailCart('mallmarket')],['Rời quầy',resume]]);
 }
