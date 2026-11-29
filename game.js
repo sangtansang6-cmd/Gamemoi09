@@ -1597,7 +1597,7 @@ let onlineRaceDeadline=0;
 function onlineRaceCountdown(){return !!activeRace&&!!onlineRaceRound&&Date.now()<onlineRaceDeadline;}
 function currentOnlinePose(){
  const hidden=indoors||Boolean(taxiRide)||detached(viewMode),body=driving?car:avatar,zone=hidden?'hidden':activeRace?'race10':'city';
- return {zone,x:zone==='hidden'?0:body.position.x,y:zone==='hidden'?0:body.position.y,z:zone==='hidden'?0:body.position.z,yaw:zone==='hidden'?0:body.rotation.y,mode:driving?(isBike()?'bike':'car'):'walk'};
+ return {zone,x:zone==='hidden'?0:body.position.x,y:zone==='hidden'?0:body.position.y,z:zone==='hidden'?0:body.position.z,yaw:zone==='hidden'?0:body.rotation.y,mode:driving?(isBike()?'bike':'car'):'walk',bike:zone!=='hidden'&&driving&&isBike()?models[profile.car]?.kind:null,outfit:zone==='hidden'?0:profile.outfit,appearance:zone==='hidden'?{}:Object.fromEntries(['skin','hair','hairStyle','eyes','accessory'].map(k=>[k,profile.appearance?.[k]??0]))};
 }
 function updateOnlineRace(){
  const state=onlineClient.snapshot(),r=state.race;
@@ -1620,7 +1620,7 @@ function openOnlineRaceResults(){
 function tickOnline(time,dt){
  const hidden=indoors||Boolean(taxiRide)||detached(viewMode),body=driving?car:avatar,zone=hidden?'hidden':activeRace?'race10':'city';
  updateOnlineRace();onlineClient.tick(time,currentOnlinePose(),{round:onlineRaceRound,finished:!!(activeRace?.trial.done&&onlineRaceRound)});
- onlinePeers.update(onlineClient.snapshot().players,zone,dt);
+ onlinePeers.update(onlineClient.snapshot().players,zone,dt,body.position);
 }
 function resume() {if(contextLost)return;activeResidentTalk=null;serviceSession=null;clothesSession=false;closeShowroomView();lastWorldRender=-Infinity;destroyCharacterPreview();$('quickWheel').hidden=true;running=true;measuringSince=0;measuredFrames=0;$('overlay').hidden=true;audio.unlock().then(()=>audio.setMuted(!profile.settings.audio)).catch(()=>{});}
 function raceEntryReady(){const p=placeById('racecircuit');return serviceNear('racecircuit')&&!activeRace&&!taxiRide&&!profile.life.housing.garage&&!transition&&Math.hypot(car.position.x-p.x,car.position.z-p.z)<=14&&allowed(car.position.x,car.position.z,isBike()?.55:1.23);}
