@@ -147,6 +147,33 @@ export function createAudioEngine() {
   let recordedPackPromise=null,recordedLoop=null,recordedLoopGain=null;
   const recordedBuffers=new Map();
   const recordedNames=AB_AUDIO_SLOTS;
+  let onlineBackfirePromise=null,onlineBackfireState='not-requested';
+  async function loadOnlineBackfire(){
+    if(onlineBackfirePromise)return onlineBackfirePromise;
+    onlineBackfirePromise=(async()=>{
+      await loadRecordedPack();
+      const names=['backfire-1','backfire-2','backfire-3'];
+      if(names.every(n=>recordedBuffers.has(n))){onlineBackfireState='local-or-bundled';return;}
+      onlineBackfireState='loading';
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch('https://sfxfree.com/audio/fs-705363?v=16.938500',{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+        if(!response.ok)throw Error('Recording unavailable');
+        const bytes=await response.arrayBuffer();
+        if(!bytes.byteLength||bytes.byteLength>AB_AUDIO_MAX_BYTES)throw Error('Recording size invalid');
+        const original=await context.decodeAudioData(bytes);
+        if(!Number.isFinite(original.duration)||original.duration<.45||original.duration>30)throw Error('Recording duration invalid');
+        const {backfireCandidates,encodeBackfireClip}=await import('./ab-backfire-clip.js');
+        const channels=Array.from({length:original.numberOfChannels},(_,i)=>original.getChannelData(i));
+        const starts=backfireCandidates(channels,original.sampleRate);
+        const decoded=await Promise.all(starts.map(start=>context.decodeAudioData(encodeBackfireClip(channels,original.sampleRate,start).bytes)));
+        for(let i=0;i<names.length;i++)if(!recordedBuffers.has(names[i]))recordedBuffers.set(names[i],decoded[i]);
+        onlineBackfireState='recorded-candidates';
+      }catch(e){onlineBackfireState='unavailable';console.info('Bản thu online không khả dụng; dùng âm thanh hiện có.',e.message);}
+      finally{clearTimeout(timer);}
+    })();
+    return onlineBackfirePromise;
+  }
   function loadRecordedPack(){
     if(recordedPackPromise)return recordedPackPromise;
     recordedPackPromise=Promise.allSettled(recordedNames.map(async name=>{
@@ -241,6 +268,7 @@ export function createAudioEngine() {
     const t=context.currentTime,ambience=ambienceFor(weather);
     if(vehicleId!==voiceId){voiceId=vehicleId;if(!voiceWaves.has(vehicleId)){const wave=exhaustWave(vehicleId);voiceWaves.set(vehicleId,context.createPeriodicWave(wave.real,wave.imag));}engine.setPeriodicWave(voiceWaves.get(vehicleId));}
     const popEnabled=!muted&&context.state==='running'&&driving&&vehicleId==='ab';
+    if(popEnabled&&!onlineBackfirePromise)void loadOnlineBackfire();
     if(!popEnabled)stopPops();
     const pop=backfireEvent===undefined?backfire.update({time:t,vehicleId,driving,throttle,speed,maxSpeed,enabled:popEnabled}):backfireEvent;if(popEnabled&&pop)playPop(pop);
     const base=exhaustState(vehicleId,{speed,maxSpeed,throttle,driving});
@@ -263,5 +291,5 @@ export function createAudioEngine() {
 
   }
   function setMuted(value) {muted=Boolean(value);if(muted){stopPops();stopTransients();stopRecordedLoop();lastDrive=null;abAudioMemory=null;}if(master&&context) master.gain.setTargetAtTime(muted?0:.36,context.currentTime,.08);}
-  return {unlock,update,setMuted,get ready(){return context?.state==='running';},get recordedSamples(){return [...recordedBuffers.keys()];}};
+  return {unlock,update,setMuted,get ready(){return context?.state==='running';},get recordedSamples(){return [...recordedBuffers.keys()];},get backfireRecordingStatus(){return onlineBackfireState;}};
 }
