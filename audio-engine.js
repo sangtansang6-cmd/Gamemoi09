@@ -131,6 +131,11 @@ export async function saveABAudio(name,bytes,meta={}){
  if(!validABAudioSlot(name)||!(bytes instanceof ArrayBuffer)||bytes.byteLength<1||bytes.byteLength>AB_AUDIO_MAX_BYTES)throw Error('Invalid audio file');
  return abAudioTransaction('readwrite',store=>store.put({bytes,filename:String(meta.filename||'audio').slice(0,150),credit:String(meta.credit||'').slice(0,300),duration:Number(meta.duration)||0},name));
 }
+// Save three user-reviewed field recording clips together, or none.
+export async function saveABBackfirePack(clips,credit){
+ if(!Array.isArray(clips)||clips.length!==3||!String(credit||'').trim()||clips.some(c=>!(c.bytes instanceof ArrayBuffer)||c.bytes.byteLength<44||c.bytes.byteLength>AB_AUDIO_MAX_BYTES||!Number.isFinite(c.duration)||c.duration<.04||c.duration>1))throw Error('Bộ ba mẫu không hợp lệ');
+ return abAudioTransaction('readwrite',store=>{let req;for(let i=0;i<3;i++){const c=clips[i];req=store.put({bytes:c.bytes,filename:'recorded-backfire-'+(i+1)+'.wav',credit:String(credit).slice(0,300),duration:c.duration},'backfire-'+(i+1));}return req;});
+}
 export async function removeABAudio(name){if(!validABAudioSlot(name))throw Error('Invalid audio slot');return abAudioTransaction('readwrite',store=>store.delete(name));}
 
 export function createAudioEngine() {
@@ -193,9 +198,9 @@ export function createAudioEngine() {
   }
   function stopPops(){for(const source of activePops){try{source.stop(context.currentTime);}catch{}}activePops.clear();backfire.reset();}
   function playPop(event){
-    if(!popBuffers.has(event.variant)){const sample=makeBackfireSample(context.sampleRate,event.variant),buffer=context.createBuffer(1,sample.length,context.sampleRate);buffer.getChannelData(0).set(sample);popBuffers.set(event.variant,buffer);}
-    const source=context.createBufferSource(),gain=context.createGain();
     const samples=['backfire-1','backfire-2','backfire-3'].map(n=>recordedBuffers.get(n)).filter(Boolean);
+    if(!samples.length&&!popBuffers.has(event.variant)){const sample=makeBackfireSample(context.sampleRate,event.variant),buffer=context.createBuffer(1,sample.length,context.sampleRate);buffer.getChannelData(0).set(sample);popBuffers.set(event.variant,buffer);}
+    const source=context.createBufferSource(),gain=context.createGain();
     source.buffer=samples.length?samples[Math.abs(Math.trunc(event.variant||0))%samples.length]:popBuffers.get(event.variant);
     gain.gain.value=samples.length?Math.min(.22,Math.max(0,event.gain*.22)):event.gain;
     source.connect(gain).connect(master);activePops.add(source);
