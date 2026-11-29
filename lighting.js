@@ -14,11 +14,11 @@ export function solarLighting(minutes,weather='clear',style='realistic'){
  const direction=day?[x/n,y/n,z/n]:moon.map(v=>v/mn);
  const styleGain=style==='cinematic'?1.08:style==='vibrant'?1.1:1;
  return {direction,daylight:altitude,nightBlend:1-twilight,warm,
-  direct:day?(.38*(1-twilight)+2.9*twilight*cloud)*styleGain:.38,
-  ambient:.62+twilight*.78*Math.max(.65,cloud),
+  direct:day?(.58*(1-twilight)+2.9*twilight*cloud)*styleGain:.58,
+  ambient:.95+twilight*.45*Math.max(.65,cloud),
   shadowStrength:day?smooth(.12,.28,altitude)*cloud:0,
   contactOpacity:.20-.12*smooth(.12,.28,altitude)*cloud,
-  exposure:1.06+(style==='vibrant'?.14:style==='cinematic'?-.04:0)*twilight};
+  exposure:1.06+.12*(1-twilight)+(style==='vibrant'?.14:style==='cinematic'?-.04:0)*twilight};
 }
 // Restrict shadow casters to substantive shapes; windows, paint markings and facade trim stay receivers.
 export function structuralCaster(w,h,d){return h>=.85&&Math.min(w,d)>=.28&&w*d>=.18;}
@@ -26,7 +26,7 @@ export function natureCaster(kind){return ['trunk','branch','crown','frond'].inc
 export function markActorShadows(root){root.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];if(mats.some(m=>m?.isMeshStandardMaterial||m?.isMeshPhysicalMaterial)){o.castShadow=true;o.receiveShadow=true;}}});}
 export function createSolarRig(T,scene,sun,ambient,renderer,contactMaterial){
  const dir=new T.Vector3(0,1,0),right=new T.Vector3(),vertical=new T.Vector3(),anchor=new T.Vector3(),up=new T.Vector3(0,1,0);
- const dayColor=new T.Color(0xfff1dc),warmColor=new T.Color(0xffad69),moonColor=new T.Color(0x9eb7ff),skyDay=new T.Color(0xc8e4ff),skyNight=new T.Color(0x8295c8),groundDay=new T.Color(0xb3a38c),groundNight=new T.Color(0x4c5264);
+ const dayColor=new T.Color(0xfff1dc),warmColor=new T.Color(0xffad69),moonColor=new T.Color(0x9eb7ff),skyDay=new T.Color(0xc8e4ff),skyNight=new T.Color(0xa3b5dd),groundDay=new T.Color(0xb3a38c),groundNight=new T.Color(0x64697a);
  scene.add(sun.target);let current=solarLighting(720),preset=SHADOW_PRESETS.medium,enabled=false;
  sun.shadow.camera.near=1;sun.shadow.camera.far=220;sun.shadow.bias=-.00012;sun.shadow.normalBias=.035;
  function configure(minutes,weather,style,level,indoors=false){
