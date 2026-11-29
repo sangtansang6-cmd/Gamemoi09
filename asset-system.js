@@ -75,6 +75,9 @@ export function createAssetManager({manifestUrl = 'assets/manifest.json', onStat
       // V17: saved local models are independent of the network manifest.
       onStatus('loading', id);
       let gltf, customLoaded=false, asset=null;
+      const params=new URLSearchParams(globalThis.location?.search||'');
+      if(params.get('safe')==='1')throw Error('Chế độ khôi phục: dùng mô hình nhẹ có sẵn');
+      if(id==='bike-vision'&&params.get('vision')==='stock')throw Error('Đã tạm bỏ qua GLB Vision; tệp đã lưu không bị xóa');
       const custom=id==='bike-ab'?{buffer:await loadAB160Bytes()}:await readCustomModel(id);
       if(custom?.buffer){try{
         const info=inspectGLB(custom.buffer);
