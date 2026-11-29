@@ -68,7 +68,7 @@ import {createNature} from './nature.js';
 import {createSolarRig,structuralCaster,markActorShadows} from './lighting.js';
 import {createWeatherRig} from './weather.js';
 import {CINEMA_SHOTS,PHOTO_LENSES,PHOTO_SPEEDS,createPhotoSettings,photoAction,shotPose,directionAngles,lensFov,stepLens,freeMove} from './cinematic-camera.js';
-import {attachABEffects,updateABEffects,hasABEffects,vehicleLampList} from './ab-premium-fx.js';
+import {attachABEffects,updateABEffects,hasABEffects,vehicleLampList,attachImportedABFlash,updateImportedABFlash,disposeImportedABFlash} from './ab-premium-fx.js';
 const BUILD_ID='V20.0.2-AB-REFERENCE';
 const abBackfire=createBackfireSequencer();
 const lampCache=new WeakMap();
@@ -901,7 +901,7 @@ async function loadSelectedVehicle(index) {
   let spectral=null;
   if(models[index]?.spectral){try{if(!['http:','https:'].includes(globalThis.location?.protocol))throw Error('Cần mở game qua HTTPS');if(spectralPrepared){spectral=spectralPrepared;spectralPrepared=null;}else{const source=await loadSpectralSource();if(token!==vehicleLoadToken)return;spectral=prepareSpectral(T,source);}}catch(e){if(token===vehicleLoadToken){equip(0);queueMicrotask(()=>announce('Spectral chưa tải được; đã giữ xe dự phòng. '+e.message));}return;}}
   for(const child of playerCar.fallback) child.visible=true;
-  if(playerCar.loaded) {const old=playerCar.loaded;disposeImportedABDashboard(old);disposeImportedABLook(old);if(supportsAB160Look(old)){applyBikeAccessory(T,old,'stock');applyBikeExtras(T,old,{});}car.remove(old);if(old.userData.premiumLocal){disposePremiumCar(old);}else if(old.userData.kind&&!old.userData.imported){disposeDisplay(old);}else{const mats=new Set();old.traverse(o=>{if(o.isMesh){if((old.userData.kind&&!old.userData.imported)||old.userData.ownedGeometry)o.geometry?.dispose();for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)mats.add(m);}});mats.forEach(m=>{if(old.userData.kind&&!old.userData.imported)m.bumpMap?.dispose();m.dispose();});}playerCar.loaded=null;playerCar.doors=[];playerCar.wheels=[];}
+  if(playerCar.loaded) {const old=playerCar.loaded;disposeImportedABFlash(old);disposeImportedABDashboard(old);disposeImportedABLook(old);if(supportsAB160Look(old)){applyBikeAccessory(T,old,'stock');applyBikeExtras(T,old,{});}car.remove(old);if(old.userData.premiumLocal){disposePremiumCar(old);}else if(old.userData.kind&&!old.userData.imported){disposeDisplay(old);}else{const mats=new Set();old.traverse(o=>{if(o.isMesh){if((old.userData.kind&&!old.userData.imported)||old.userData.ownedGeometry)o.geometry?.dispose();for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)mats.add(m);}});mats.forEach(m=>{if(old.userData.kind&&!old.userData.imported)m.bumpMap?.dispose();m.dispose();});}playerCar.loaded=null;playerCar.doors=[];playerCar.wheels=[];}
   if(spectral){car.add(spectral.root);playerCar.loaded=spectral.root;playerCar.wheels=spectral.wheels;playerCar.doors=[];for(const child of playerCar.fallback)child.visible=false;applyVehiclePaint();announce('Đã nạp mô hình Spectral GT RS thật.');return;}
   if(models[index]?.supercar){
     const {root,wheels,doors,hatch}=buildSupercar(T,models[index]);car.add(root);playerCar.loaded=root;playerCar.wheels=wheels;playerCar.doors=doors;playerCar.hatch=hatch;for(const child of playerCar.fallback)child.visible=false;applyVehiclePaint();
@@ -1090,6 +1090,7 @@ function applyVehicleLights(time=performance.now(),braking=false,event=null) {
   if(['wave','exciter','winner'].includes(root?.userData?.kind))updateWaveDashboard(root,driving?speed:0);
   if(['vision','sh','vario'].includes(root?.userData?.kind))updateVisionDashboard(root,driving?speed:0);
   if(ab)updateABEffects(root,time,{headlights:headOn,driving,braking,signal:signalMode,active:running&&driving&&!transition&&!indoors&&!detached(viewMode)},event);
+  if(root?.userData?.kind==='ab'&&root.userData.imported){attachImportedABFlash(T,root);updateImportedABFlash(root,time,running&&driving&&!transition&&!indoors&&!detached(viewMode),event);}
   const lightsText='Đèn · '+(headOn?'Bật':'Tắt'),signalText='Xi-nhan · '+({off:'Tắt',left:'Trái',right:'Phải',hazard:'Cảnh báo'}[signalMode]);
   if($('lights').textContent!==lightsText)$('lights').textContent=lightsText;
   if($('signal').textContent!==signalText)$('signal').textContent=signalText;
@@ -2042,7 +2043,7 @@ function frame(time) {
   farmVisual.update(profile.life.farm,body.position,indoors||Boolean(activeRace));
   for(const g of serviceModels)g.visible=!indoors&&Math.hypot(body.position.x-g.position.x,body.position.z-g.position.z)<28;
   updateMissionNPC(body);
-  if(!running){if(activeResidentTalk?.rev===panelRevision){const {npc}=activeResidentTalk;activeResidentTalk.elapsed+=dt;const p=npc.person.position,dx=avatar.position.x-p.x,dz=avatar.position.z-p.z;npc.person.rotation.y+=wrapAngle(Math.atan2(-dx,-dz)-npc.person.rotation.y)*Math.min(1,dt*9);poseCharacter(npc.rig,activeResidentTalk.elapsed<1.1?POSES.wave:POSES.idle,dt,npc.stride,time*.001);}abBackfire.reset();if(hasABEffects(playerCar.loaded))updateABEffects(playerCar.loaded,time,{headlights:profile.vehicle.headlights,driving,signal:signalMode,active:false});}
+  if(!running){if(activeResidentTalk?.rev===panelRevision){const {npc}=activeResidentTalk;activeResidentTalk.elapsed+=dt;const p=npc.person.position,dx=avatar.position.x-p.x,dz=avatar.position.z-p.z;npc.person.rotation.y+=wrapAngle(Math.atan2(-dx,-dz)-npc.person.rotation.y)*Math.min(1,dt*9);poseCharacter(npc.rig,activeResidentTalk.elapsed<1.1?POSES.wave:POSES.idle,dt,npc.stride,time*.001);}abBackfire.reset();updateImportedABFlash(playerCar.loaded,time,false);if(hasABEffects(playerCar.loaded))updateABEffects(playerCar.loaded,time,{headlights:profile.vehicle.headlights,driving,signal:signalMode,active:false});}
   if(running&&!contextLost&&!document.hidden){
     collisionCooldown=Math.max(0,collisionCooldown-dt);tourClaimCooldown=Math.max(0,tourClaimCooldown-dt);
     updateLiveWorld(liveWorld,dt);stepFarm(profile.life.farm,dt,liveWorld.weather);if(advanceHousingTime(profile.life.housing,dt*liveWorld.timeScale)){saveGame();announce('Hợp đồng phòng trọ đã hết hạn.');}worldVisualTimer+=dt;worldSaveTimer+=dt;trafficClock+=dt;
@@ -2062,7 +2063,7 @@ function frame(time) {
     const festivalAudio=spatialMix(listener,festivalSource,listenerYaw,55);
     const throttle=driving&&!transition&&!detached(viewMode)&&held('forward')&&!held('back')?1:0;
     const vehicleId=vehicleVoiceId(models[profile.car],profile.car);
-    const abEvent=abBackfire.update({time:trafficClock,vehicleId,driving:driving&&!transition&&!indoors&&!detached(viewMode)&&hasABEffects(playerCar.loaded),throttle,speed,maxSpeed:models[profile.car].max});
+    const abEvent=abBackfire.update({time:trafficClock,vehicleId,driving:driving&&!transition&&!indoors&&!detached(viewMode)&&models[profile.car]?.kind==='ab',throttle,speed,maxSpeed:models[profile.car].max});
     audio.update({speed,maxSpeed:models[profile.car].max,driving,vehicleId,throttle,backfireEvent:abEvent,weather:liveWorld.weather,festival:festivalState.event.parade&&!indoors?festivalAudio.gain:0,festivalPan:festivalAudio.pan,traffic:indoors?0:roadAudio.gain,trafficPan:roadAudio.pan,trafficSpeed:nearest?.speed??0,river:indoors?0:riverAudio.gain,riverPan:riverAudio.pan,walking:!driving&&!detached(viewMode)&&walked11&&avatar.position.y<(indoors?0:groundHeight(avatar.position.x,avatar.position.z))+.05,running:sprinting,indoors});
     if(!contextLost&&!document.hidden){
     if(!measuringSince||time<measuringSince){measuringSince=time;measuredFrames=0;measuredWorldStart=worldFrames;measuredSubmitStart=renderSubmitMs;gameplayRenderAnchor=-Infinity;}else if(time>measuringSince)measuredFrames++;
