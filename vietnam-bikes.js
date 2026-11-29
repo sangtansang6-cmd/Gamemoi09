@@ -34,6 +34,8 @@ export function buildVietnamBike(T,spec){
  const mat=(color,roughness=.55,metalness=0,name='')=>{const m=new T.MeshStandardMaterial({color,roughness,metalness});m.name=name;return m;};
  const paint=new T.MeshPhysicalMaterial({color:spec.color,roughness:ab?.22:.24,metalness:ab?.37:.38,clearcoat:1,clearcoatRoughness:ab?.13:.16});paint.name='Paint';const dark=mat(spec.color,.32,.35,'PaintDark');dark.color.multiplyScalar(.68);
  const black=mat(0x15181d,.78),rubber=mat(0x17191b,.94),seat=mat(ab?0x17202a:0x27252b,.88),metal=mat(0xa9b7c4,.28,.8),gold=mat(isWave?0xe1e5e9:ab?0xd2dce3:0x484b50,.28,.75,'Rim'),engine=mat(0x444b53,.45,.55),trim=mat(0x212d39,.35,.4),white=mat(0xf6eee0,.25,.05),red=mat(0xb52d37,.3),amber=mat(0xf7a22d,.35);
+ const remaster=spec.kind==='wave'||spec.kind==='vision';
+ if(remaster){paint.roughness=spec.kind==='wave'?.24:.29;paint.metalness=spec.kind==='wave'?.23:.19;paint.clearcoatRoughness=.20;paint.envMapIntensity=1.1;dark.roughness=.42;seat.roughness=.82;}
  const parts=[];
  const mesh=(p,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;};
  const box=(p,m,x,y,z,w,h,d)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
@@ -63,7 +65,7 @@ export function buildVietnamBike(T,spec){
  sh:{Vision_Nose:[1.13,1.14,.025],Vision_Tail:[1.12,1.09,.018],Vision_Cowl:[1.18,1.08,.035],Vision_Footboard:[1.06,1,.0]},
  vario:{Vision_Nose:[1.19,1.03,.012],Vision_Tail:[.94,1.12,.015],Vision_Cowl:[1.03,.92,.0]}};
  const v=shapes[spec.kind][name];if(v)stations=stations.map(([z,lo,hi,w])=>[z,lo+v[2],lo+(hi-lo)*v[1]+v[2],w*v[0]]);}
- const N=ab?56:40,pos=[],idx=[],rings=[],uv=[];
+ const N=ab?56:remaster?48:40,pos=[],idx=[],rings=[],uv=[];
  const crease=ab&&['AB_Nose','AB_Tail','AB_Cowl','AB_Skirt','AB_Tunnel','AB_Windscreen'].includes(name);
  const cross=[[1,.08],[.91,.52],[.69,.82],[.37,.96],[0,1],[-.37,.96],[-.69,.82],[-.91,.52],[-1,.08],[-.88,-.50],[-.62,-.87],[-.30,-.98],[0,-1],[.30,-.98],[.62,-.87],[.88,-.50]];
  function section(j){const q=j/N*cross.length,i=Math.floor(q),t=q-i,a=cross[i],b=cross[(i+1)%cross.length];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}const pow=v=>Math.sign(v)*Math.pow(Math.abs(v),shape);
@@ -85,12 +87,12 @@ export function buildVietnamBike(T,spec){
  }else if(isWave){
  shell('Wave_Cowl',paint,[[-.77,1.09,1.14,.022],[-.66,1.05,1.23,.16],[-.52,1.02,1.25,.225],[-.39,1.06,1.22,.18],[-.29,1.1,1.19,.11]],.57);
  shell('Wave_Shield',paint,[[-.66,.78,.87,.047],[-.53,.58,1.02,.12],[-.37,.55,.99,.168],[-.22,.57,.80,.096],[-.11,.59,.66,.031]],.43);
- shell('Wave_Tail',paint,[[.04,.67,.76,.045],[.24,.63,.82,.095],[.46,.61,.835,.126],[.69,.64,.865,.113],[.89,.71,.855,.065],[1.00,.75,.80,.018]],.44);
+ shell('Wave_Tail',paint,remaster?[[.04,.67,.76,.045],[.20,.64,.80,.088],[.42,.60,.835,.127],[.64,.63,.866,.119],[.84,.69,.866,.083],[.94,.72,.84,.046],[1.00,.75,.80,.018]]:[[.04,.67,.76,.045],[.24,.63,.82,.095],[.46,.61,.835,.126],[.69,.64,.865,.113],[.89,.71,.855,.065],[1.00,.75,.80,.018]],.44);
  shell('Wave_Underbone',black,[[-.35,.48,.65,.055],[-.10,.39,.58,.078],[.19,.40,.67,.088],[.48,.50,.72,.08]],.76);
  ell(root,silver,0,.42,.04,.123,.112,.16);for(let i=0;i<7;i++)box(root,engine,0,.39+i*.014,-.08,.20,.008,.12);
  }else{
  shell('Vision_Nose',paint,[[-.77,.69,.76,.018],[-.65,.56,.90,.113],[-.51,.45,1.03,.162],[-.39,.44,1.07,.175],[-.27,.50,.93,.11],[-.19,.55,.73,.045]],.67);
- shell('Vision_Tail',paint,[[.13,.53,.67,.06],[.31,.44,.83,.165],[.51,.47,.85,.203],[.72,.55,.86,.177],[.92,.65,.85,.087],[1.0,.73,.81,.025]],.72);
+ shell('Vision_Tail',paint,remaster?[[.13,.53,.67,.06],[.28,.45,.79,.143],[.43,.44,.85,.19],[.58,.48,.87,.198],[.74,.55,.87,.175],[.89,.63,.85,.108],[1.0,.73,.81,.025]]:[[.13,.53,.67,.06],[.31,.44,.83,.165],[.51,.47,.85,.203],[.72,.55,.86,.177],[.92,.65,.85,.087],[1.0,.73,.81,.025]],.72);
  shell('Vision_Footboard',black,[[-.40,.35,.49,.1],[-.21,.33,.48,.182],[.12,.33,.48,.19],[.39,.38,.56,.166]],.55);
  shell('Vision_Cowl',paint,[[-.71,1.09,1.14,.022],[-.61,1.05,1.22,.13],[-.46,1.04,1.25,.168],[-.31,1.10,1.21,.12]],.70);
  }
@@ -100,9 +102,9 @@ export function buildVietnamBike(T,spec){
  // Procedural leather grain; tiled greyscale bump texture (no external asset).
  {const data=new Uint8Array(64*64*4);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4;const v=128+Math.round(22*Math.sin(x*2*Math.PI/8)*Math.sin(y*2*Math.PI/8)+10*Math.sin((x+y)*2*Math.PI/4));data.set([v,v,v,255],i);}const tex=new T.DataTexture(data,64,64,T.RGBAFormat);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(4,8);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;seat.bumpMap=tex;seat.bumpScale=.0008;}
  shell('ContouredSeat',seat,ab?[[.06,.765,.803,.038],[.16,.785,.846,.093],[.30,.817,.878,.124],[.48,.853,.92,.143],[.66,.891,.96,.142],[.83,.907,.978,.11],[.94,.901,.954,.058],[.985,.88,.919,.018]]:[[isWave?-.04:.02,.78,.825,.045],[.20,.80,.86,.128],[.43,.83,.91,.153],[.65,.86,.925,.15],[.84,.87,.925,.115],[.96,.88,.905,.04]],ab?.45:.53);
- for(const side of [-1,1]){const x=side*(isWave?.135:.176);if(!ab){tube(root,silver,[x,.74,.22],[x*1.05,.82,.52],.009);tube(root,silver,[x*1.05,.82,.52],[x*.7,.85,.79],.008);}
+ for(const side of [-1,1]){const x=side*(isWave?.135:.176);if(!ab&&!remaster){tube(root,silver,[x,.74,.22],[x*1.05,.82,.52],.009);tube(root,silver,[x*1.05,.82,.52],[x*.7,.85,.79],.008);}
  // AB side trim is projected onto the fairing below, avoiding floating chrome tubes.
- if(isWave)tube(root,chrome,[side*.13,.64,.29],[side*.15,.75,.63],.008);
+ if(isWave&&!remaster)tube(root,chrome,[side*.13,.64,.29],[side*.15,.75,.63],.008);
  box(root,metal,side*.22,.43,.20,.11,.025,.08);tube(root,shockGold,[side*.13,.44,.68],[side*.13,.70,.46],.026);}
  // Handlebar, brake levers, mirrors, instrument display.
  const beforeBar=new Set(root.children);
@@ -318,6 +320,24 @@ export function buildVietnamBike(T,spec){
  if(prefix==='sh'){const screen=named(ell(root,new T.MeshPhysicalMaterial({color:0x486574,transparent:true,opacity:.64,roughness:.16,depthWrite:false}),0,1.36,-.49,.145,.16,.025),'TouringScreen');screen.rotation.x=-.25;steerParts.push(screen);}
  if(prefix==='vario'){const visor=named(ell(root,carbon,0,1.25,-.56,.13,.033,.105),'SportVisor');steerParts.push(visor);}
  }
+ // V19.7: model-specific cosmetic fairing inserts, integrated seam details and trim.
+ if(remaster){
+  const wave=spec.kind==='wave',accent=mat(wave?0x9b233b:0xb49a6d,.36,.35),insert=mat(wave?0x333841:0x26353a,.52,.12);
+  for(const side of [-1,1]){
+   if(wave){
+    sidePatch('Wave197_ShieldGraphic_'+side,'Wave_Shield',[[-.49,.78],[-.40,.87],[-.33,.86],[-.42,.80],[-.46,.75]],accent,side,.007);
+    sidePatch('Wave197_TailInset_'+side,'Wave_Tail',[[.31,.69],[.53,.74],[.74,.79],[.63,.75],[.40,.69]],insert,side,.006);
+   }else{
+    sidePatch('Vision197_LowerInset_'+side,'Vision_Nose',[[-.51,.58],[-.39,.67],[-.29,.79],[-.36,.64],[-.44,.57]],insert,side,.006);
+    sidePatch('Vision197_TailAccent_'+side,'Vision_Tail',[[.34,.72],[.55,.78],[.76,.79],[.66,.76],[.44,.72]],accent,side,.007);
+   }
+   sidePatch((wave?'Wave':'Vision')+'197_SeatSeam_'+side,'ContouredSeat',[[.25,.845],[.44,.875],[.65,.895],[.80,.899],[.65,.890],[.44,.870]],mat(0x68656a,.85),side,.004);
+   const bar=mesh(root,new T.TorusGeometry(.031,.0035,6,20),accent,side*.336,1.18,-.45);bar.rotation.y=Math.PI/2;bar.name='Bike197_BarTrim_'+side;steerParts.push(bar);
+  }
+  // Distinct wheel presentation with polished rim materials; no physics changes.
+  gold.color.setHex(wave?0xd7dce0:0x747c83);gold.roughness=.33;gold.metalness=.70;
+  for(const wheel of wheels){const stripe=mesh(wheel,new T.TorusGeometry(r-.095,.003,6,48),accent,.041,0,0);stripe.rotation.y=Math.PI/2;stripe.name='Bike197_RimDetail';}
+ }
  // Steering pivot: front fork, front wheel, fender and controls rotate together.
  const steering=new T.Group();steering.name="SteeringAssembly";steering.position.set(0,r,front);root.add(steering);root.updateMatrixWorld(true);
  steerParts.push(root.getObjectByName("FrontFender"),...root.children.filter(o=>/^(AB_Cowl|AB_Windscreen|Wave_Cowl|Vision_Cowl|InstrumentGlass|InstrumentLine)$/.test(o.name)),wheels[0]);
@@ -330,7 +350,7 @@ export function buildVietnamBike(T,spec){
  function batch(parent){const groups=new Map();for(const o of parent.children.slice()){if(!o.isMesh||o.name)continue;if(!groups.has(o.material))groups.set(o.material,[]);groups.get(o.material).push(o);}
  for(const [m,list] of groups){if(list.length<2)continue;const pos=[],nor=[];for(const o of list){o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrix);for(const n of g.attributes.position.array)pos.push(n);for(const n of g.attributes.normal.array)nor.push(n);g.dispose();o.geometry.dispose();parent.remove(o);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));mesh(parent,g,m);}}
  batch(root);batch(steering);wheels.forEach(batch);
- root.userData={kind:spec.kind,wheelRadius:r,seatY:.86,signals:lights,...(ab?{referenceStyle:"V20.0.2",mirrors:false}:{})};return {root,wheels};
+ root.userData={kind:spec.kind,wheelRadius:r,seatY:.86,signals:lights,...(ab?{referenceStyle:"V20.0.2",mirrors:false}:remaster?{referenceStyle:'V19.7-Premium'}:{})};return {root,wheels};
 }
 
 // Presentation-only steering and banking; collision/vehicle movement remain unchanged.
