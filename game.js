@@ -38,7 +38,7 @@ import {CAMERA_MODES,CAMERA_NAMES,detached,safeFraction,spatialMix,smoothFactor}
 import {createVisualDistrict,pilotBuilding} from './visual-v9.js';
 import {createRebornArt,TOUR_STOPS,tourProgress,visitTour} from './reborn.js';
 import {createScenicWorld} from './scenic-v11.js';
-import {humanoidBoneNames,humanoidClipNames} from './model-studio-core.js';
+import {humanoidBoneNames,humanoidClipNames,readCustomModel,inspectGLB,compatibility} from './model-studio-core.js';
 import {BIKE_SPECS,NEW_BIKE_SPECS,buildVietnamBike,poseVietnamBike,prepareImportedBike,updateABDashboard,updateWaveDashboard,updateVisionDashboard} from './vietnam-bikes.js';
 import {SUPERCAR_SPECS,LUXURY_CAR_SPECS,buildSupercar,poseSupercar} from './supercars.js';
 import {SPECTRAL_SPEC,loadSpectralSource,prepareSpectral} from './spectral.js';
@@ -1455,15 +1455,57 @@ function initCharacterPreview() {
   canvas.onpointerup=canvas.onpointercancel=()=>{previewPointer=null;};
 }
 let showroomView=null;
-function closeShowroomView(){const old=showroomView;if(!old)return;showroomView=null;sharpABPreview=false;resize();disposeDisplay(old.scene);$('showroomView').hidden=true;document.body.classList.remove('showroom-active');lastWorldRender=-Infinity;last=0;}
-function setShowroomCamera(v){v.camera.aspect=Math.max(.35,innerWidth/Math.max(1,innerHeight));v.camera.updateProjectionMatrix();const p=orbitPose(v.radius,v.yaw,v.pitch,v.zoom);v.camera.position.set(p.x,p.y,p.z);v.camera.lookAt(0,0,0);v.dirty=true;}
+function closeShowroomView(){const old=showroomView;if(!old)return;showroomView=null;sharpABPreview=false;resize();if(old.root)disposeImportedABLook(old.root);disposeDisplay(old.scene);$('abShowroomTools').hidden=true;$('showroomView').hidden=true;document.body.classList.remove('showroom-active');lastWorldRender=-Infinity;last=0;}
+function setShowroomCamera(v){v.camera.aspect=Math.max(.35,innerWidth/Math.max(1,innerHeight));v.camera.updateProjectionMatrix();const p=orbitPose(v.focusRadius??v.radius,v.yaw,v.pitch,v.zoom);const t=v.target??new T.Vector3();v.camera.position.set(p.x+t.x,p.y+t.y,p.z+t.z);v.camera.lookAt(t);v.dirty=true;}
+// V16: independently parse the saved model, so preview disposal cannot affect the live car.
+async function loadABShowroomModel(m){
+ const entry=await readCustomModel('bike-ab');
+ if(!entry?.buffer)return null;
+ const errors=compatibility(inspectGLB(entry.buffer),'bike-ab');if(errors.length)throw Error(errors.join('; '));
+ const {GLTFLoader}=await import('./addons/loaders/GLTFLoader.js');
+ const gltf=await new GLTFLoader().parseAsync(entry.buffer,'');
+ try{return prepareImportedBike(T,gltf.scene,m).root;}catch(e){disposeDisplay(gltf.scene);throw e;}
+}
+function setABShowroomFocus(v,key){
+ if(!v.root)return;
+ const spots={front:['Headlamp_DRL_L',Math.PI,.24,1.0],rear:['Taillamp_LED',0,.26,1.0],wheel:['Wheel_Front',Math.PI/2,.16,.85],shock:['AB160_Shock_L_Coil',-Math.PI/2,.22,.95],dash:['AB160_Dashboard_Display',0,.95,.70]};
+ const spot=spots[key];
+ const node=spot&&v.root.getObjectByName(spot[0]);
+ if(!node){v.target=new T.Vector3();v.focusRadius=null;v.yaw=.85;v.pitch=.27;}
+ else {v.root.updateWorldMatrix(true,true);const box=new T.Box3().setFromObject(node);v.target=box.isEmpty()?node.getWorldPosition(new T.Vector3()):box.getCenter(new T.Vector3());v.yaw=spot[1];v.pitch=spot[2];v.focusRadius=spot[3]/Math.max(.55,Math.min(1,v.camera.aspect));}
+ v.zoom=1;setShowroomCamera(v);
+}
+function updateABShowroomLook(v,time=0,paint=false){
+ if(!v.root||!v.previewLook)return;
+ if(paint){const index=Number($('abPreviewPaint').value),color=VEHICLE_PAINTS[index]?.color??0x8e173d;
+  applyImportedABLook(T,v.root,v.previewLook,color,index===(models[v.index]?.paintIndex??6));
+ }
+ for(const lamp of vehicleLampList(v.root)){
+  if(lamp.name.startsWith('Headlamp_')||lamp.name.startsWith('Taillamp_'))setGlow(lamp,importedABLampColor(lamp.name,v.previewLook,time,v.previewBrake),lamp.name==='Taillamp_Brake'?v.previewBrake:v.previewLights||v.previewBrake&&lamp.name.startsWith('Taillamp_'),lamp.name.startsWith('Headlamp_')?3.2:2.2);
+ }
+ v.dirty=true;
+}
+function bindABShowroom(v){
+ const tools=$('abShowroomTools');tools.hidden=false;const m=models[v.index],owned=profile.owned.includes(v.index);
+ v.previewLook=owned?{...ab160Look(profile)}:{};v.previewLights=true;v.previewBrake=false;v.spin=false;
+ const fill=(id,items,value)=>{const el=$(id);el.replaceChildren(...items.map(o=>{const n=document.createElement('option');n.value=o.id;n.textContent=o.label;return n;}));el.value=String(value);};
+ fill('abPreviewPaint',VEHICLE_PAINTS.map((o,id)=>({id,label:o.title})),owned&&profile.car===v.index?profile.vehicle.paint:customStyle(profile,v.index)?.paint??m.paintIndex??6);
+ for(const key of ['rim','shock','led']){const id='abPreview'+key[0].toUpperCase()+key.slice(1),opts=AB160_LOOKS[key];fill(id,opts,v.previewLook[key]??opts[0].id);$(id).onchange=()=>{if(showroomView!==v)return;v.previewLook[key]=$(id).value;updateABShowroomLook(v,performance.now(),true);};}
+ $('abPreviewPaint').onchange=()=>{if(showroomView===v)updateABShowroomLook(v,performance.now(),true);};
+ $('abPreviewFocus').value='all';$('abPreviewFocus').onchange=()=>{if(showroomView===v){v.spin=false;$('abPreviewSpin').textContent='Tự xoay';setABShowroomFocus(v,$('abPreviewFocus').value);}};
+ $('abPreviewSpin').textContent='Tự xoay';$('abPreviewSpin').onclick=()=>{if(showroomView!==v)return;v.spin=!v.spin;v.lastSpin=null;$('abPreviewSpin').textContent=v.spin?'Dừng xoay':'Tự xoay';};
+ $('abPreviewLights').textContent='Đèn: bật';$('abPreviewLights').onclick=()=>{if(showroomView===v){v.previewLights=!v.previewLights;$('abPreviewLights').textContent='Đèn: '+(v.previewLights?'bật':'tắt');updateABShowroomLook(v,performance.now());}};
+ $('abPreviewBrake').textContent='Phanh: tắt';$('abPreviewBrake').onclick=()=>{if(showroomView===v){v.previewBrake=!v.previewBrake;$('abPreviewBrake').textContent='Phanh: '+(v.previewBrake?'bật':'tắt');updateABShowroomLook(v,performance.now());}};
+ updateABShowroomLook(v,performance.now(),true);
+}
+
 async function openShowroomView(index,back,valid,accessory=null){if(!valid())return;closeShowroomView();destroyCharacterPreview();clearInput();$('overlay').hidden=true;$('showroomView').hidden=false;document.body.classList.add('showroom-active');
  const m=models[index],stage=new T.Scene();stage.background=new T.Color(0x101b25);stage.environment=dayEnvironment;stage.add(new T.HemisphereLight(0xd9efff,0x76695e,2.1));for(const [x,y,z,c,i] of [[-3,5,4,0xffe5d4,3],[4,3,-3,0xc6e8ff,2]]){const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);stage.add(l);}
  const v={scene:stage,camera:new T.PerspectiveCamera(36,1,.05,100),index,yaw:.85,pitch:.27,zoom:1,radius:6,dirty:true,back,valid,loaded:false};showroomView=v;sharpABPreview=m.kind==='ab';resize();setShowroomCamera(v);$('showroomTitle').textContent=m.name;$('showroomStatus').textContent='Đang tải mô hình…';$('showroomBack').onclick=()=>{if(showroomView!==v)return;closeShowroomView();if(valid())back();else resume();};
  $('showroomLeft').onclick=()=>{v.yaw-=Math.PI/6;setShowroomCamera(v);};$('showroomRight').onclick=()=>{v.yaw+=Math.PI/6;setShowroomCamera(v);};$('showroomZoomIn').onclick=()=>{v.zoom=Math.max(.72,v.zoom-.12);setShowroomCamera(v);};$('showroomZoomOut').onclick=()=>{v.zoom=Math.min(1.6,v.zoom+.12);setShowroomCamera(v);};
  const surface=$('showroomDrag');let pointer=null;surface.onpointerdown=e=>{pointer={id:e.pointerId,x:e.clientX,y:e.clientY};surface.setPointerCapture?.(e.pointerId);};surface.onpointermove=e=>{if(!pointer||pointer.id!==e.pointerId||showroomView!==v)return;v.yaw-=(e.clientX-pointer.x)*.012;v.pitch=T.MathUtils.clamp(v.pitch+(e.clientY-pointer.y)*.008,.08,1.08);pointer.x=e.clientX;pointer.y=e.clientY;setShowroomCamera(v);};surface.onpointerup=surface.onpointercancel=()=>{pointer=null;};
- let root=null,description='';try{if(m.kind){root=buildVietnamBike(T,m).root;if(m.kind==='ab'){attachABEffects(T,root);updateABEffects(root,0,{headlights:true,active:false,driving:false});}if(accessory){const kit=typeof accessory==='string'?{rear:accessory,extras:{}}:accessory;applyBikeAccessory(T,root,kit.rear);applyBikeExtras(T,root,kit.extras);}description=m.kind==='ab'?'AB 160 HD · chi tiết gần · xem 360°':'Mô hình xe máy 3D của game';}else if(m.spectral){throw Error('Mẫu Spectral chỉ tải online khi nhận hoặc chọn xe.');}else if(m.supercar&&!PREMIUM_CARS[m.supercar]){root=buildSupercar(T,m).root;description='Mô hình 3D thiết kế riêng trong game';}else if(m.supercar){try{root=(await loadPremiumCar(T,m.supercar)).root;description='Mô hình GLB gốc';}catch{root=buildSupercar(T,m).root;description='Mô hình dự phòng · GLB chưa tải được';}}else{const {GLTFLoader}=await import('./addons/loaders/GLTFLoader.js');const {fetchPremiumBytes}=await import('./premium-cars.js');const path=['assets/vehicles/comet-hatch.glb','assets/vehicles/vinh-xanh-suv.glb','assets/vehicles/hoang-hon-sport.glb'][index];root=(await new GLTFLoader().parseAsync(await fetchPremiumBytes(path),'')).scene;description='Mô hình GLB trong game';}
- if(showroomView!==v||!valid()){disposeDisplay(root);return;}const fitted=fitDisplay(T,root,innerWidth/Math.max(1,innerHeight));stage.add(fitted.group);v.radius=fitted.radius;const base=new T.Mesh(new T.CylinderGeometry(Math.max(1,v.radius*.34),Math.max(1,v.radius*.34),.10,40),new T.MeshStandardMaterial({color:0x394955,roughness:.65,metalness:.25}));base.position.y=fitted.floor;stage.add(base);v.loaded=true;setShowroomCamera(v);$('showroomStatus').textContent=description+' · Xem trước, chưa giao dịch';
+ let root=null,description='';try{if(m.kind){if(m.kind==='ab'){try{root=await loadABShowroomModel(m);}catch(e){console.info('Showroom GLB fallback:',e.message);}}if(!root){root=buildVietnamBike(T,m).root;if(m.kind==='ab'){attachABEffects(T,root);updateABEffects(root,0,{headlights:true,active:false,driving:false});}}if(accessory){const kit=typeof accessory==='string'?{rear:accessory,extras:{}}:accessory;applyBikeAccessory(T,root,kit.rear);applyBikeExtras(T,root,kit.extras);}else if(m.kind==='ab'&&root.userData.imported&&profile.owned.includes(index)){applyBikeAccessory(T,root,accessoryStyle(profile,index));applyBikeExtras(T,root,extraAccessoryState(profile,index));}description=m.kind==='ab'?(root.userData.imported?'AB160 GLB đã nhập · xem 360°':'AB160 dự phòng · chưa nạp GLB'):'Mô hình xe máy 3D của game';}else if(m.spectral){throw Error('Mẫu Spectral chỉ tải online khi nhận hoặc chọn xe.');}else if(m.supercar&&!PREMIUM_CARS[m.supercar]){root=buildSupercar(T,m).root;description='Mô hình 3D thiết kế riêng trong game';}else if(m.supercar){try{root=(await loadPremiumCar(T,m.supercar)).root;description='Mô hình GLB gốc';}catch{root=buildSupercar(T,m).root;description='Mô hình dự phòng · GLB chưa tải được';}}else{const {GLTFLoader}=await import('./addons/loaders/GLTFLoader.js');const {fetchPremiumBytes}=await import('./premium-cars.js');const path=['assets/vehicles/comet-hatch.glb','assets/vehicles/vinh-xanh-suv.glb','assets/vehicles/hoang-hon-sport.glb'][index];root=(await new GLTFLoader().parseAsync(await fetchPremiumBytes(path),'')).scene;description='Mô hình GLB trong game';}
+ if(showroomView!==v||!valid()){disposeDisplay(root);return;}const fitted=fitDisplay(T,root,innerWidth/Math.max(1,innerHeight));stage.add(fitted.group);v.radius=fitted.radius;const base=new T.Mesh(new T.CylinderGeometry(Math.max(1,v.radius*.34),Math.max(1,v.radius*.34),.10,40),new T.MeshStandardMaterial({color:0x394955,roughness:.65,metalness:.25}));base.position.y=fitted.floor;stage.add(base);v.root=root;v.loaded=true;setShowroomCamera(v);if(supportsAB160Look(root))bindABShowroom(v);$('showroomStatus').textContent=description+' · Xem trước, chưa giao dịch';
  }catch(e){if(root)disposeDisplay(root);if(showroomView===v){$('showroomStatus').textContent='Không xem được mô hình: '+e.message;v.dirty=true;}}
 }
 let panelRevision=0,activeResidentTalk=null;
@@ -1705,12 +1747,13 @@ function openAB160Workshop(message=''){
    if(result.ok){applyVehiclePaint();applyVehicleLights();saveGame();}
    openAB160Workshop(result.message);
   }]));
+ choices.unshift(['Xem thử AB160 360°',()=>{if(!running&&panelRevision===rev&&profile.car===index&&customCanService())openShowroomView(index,()=>openAB160Workshop(),()=>!running&&panelRevision===rev&&profile.car===index&&customCanService());}]);
  choices.push(['Quay lại xưởng độ',openCustomWorkshop]);
  openPanel('Anh Đức · AB160 Premium','Ví '+profile.cash+' ₫. Tùy chỉnh ngoại hình xe ảo; sơn Candy ở mục Sơn cơ bản. '+message,choices);
 }
 function openBasicPaint(){if(!customCanService())return resume();const rev=panelRevision+1,index=profile.car;openPanel('Anh Đức · Sơn cơ bản','Chọn màu tại quầy xưởng độ.',[...VEHICLE_PAINTS.map((p,i)=>['Sơn xe · '+p.title,()=>{if(running||panelRevision!==rev||profile.car!==index||!customCanService())return;paintVehicle(i);openBasicPaint();}]),['Quay lại xưởng độ',openCustomWorkshop]]);}
 function openAccessories(message=''){if(!customCanService())return resume();const index=profile.car,root=playerCar.loaded,rev=panelRevision+1,supported=supportsAccessories(root),style=accessoryStyle(profile,index),extras=extraAccessoryState(profile,index),unlocks=profile.life.workshop.extraUnlocks?.[index]||{};const valid=()=>!showroomView&&!running&&panelRevision===rev&&profile.car===index&&customCanService()&&playerCar.loaded===root&&supportsAccessories(root);const preview=kit=>{if(panelRevision===rev&&!running&&customCanService())openShowroomView(index,()=>openAccessories(),()=>panelRevision===rev&&!running&&customCanService(),kit);};const options=[];
- if(supported){if(!root.userData.imported){for(const a of ACCESSORY_OPTIONS.filter(a=>a.id!=='stock'))options.push(['Xem trước · '+a.label,()=>preview({rear:a.id,extras})]);for(const a of EXTRA_ACCESSORIES)options.push(['Xem trước · '+a.label,()=>preview({rear:style,extras:{...extras,[a.id]:true}})]);}
+ if(supported){if(!root.userData.imported||supportsAB160Look(root)){for(const a of ACCESSORY_OPTIONS.filter(a=>a.id!=='stock'))options.push(['Xem trước · '+a.label,()=>preview({rear:a.id,extras})]);for(const a of EXTRA_ACCESSORIES)options.push(['Xem trước · '+a.label,()=>preview({rear:style,extras:{...extras,[a.id]:true}})]);}
  for(const a of ACCESSORY_OPTIONS)options.push([a.label+' · '+a.cost+' ₫'+(a.id===style?' · Đang dùng':''),()=>{if(!valid())return;const r=buyAccessory(profile,index,a.id);if(r.ok){applyBikeAccessory(T,root,a.id);saveGame();}openAccessories(r.message);}]);
  for(const a of EXTRA_ACCESSORIES){const enabled=extras[a.id]===true,cost=enabled||unlocks[a.id]?0:a.cost;options.push([(enabled?'Tháo ':'Lắp ')+a.label+' · '+cost+' ₫',()=>{if(!valid())return;const r=buyAccessoryExtra(profile,index,a.id,!enabled);if(r.ok){applyBikeExtras(T,root,extraAccessoryState(profile,index));saveGame();}openAccessories(r.message);}]);}}
  options.push(['Quay lại xưởng độ',openCustomWorkshop]);openPanel('Phụ kiện 3D',models[index].name+' · Ví '+profile.cash+' ₫. '+(supported?'Baga/hộp sau, kính chắn gió và khung bảo vệ có thể phối cùng nhau. Mua một lần, tháo/lắp lại miễn phí. Chỉ đổi ngoại hình. ':'Mẫu xe này chưa có điểm gắn phụ kiện tương thích. ')+message,options);}
@@ -1897,7 +1940,7 @@ function renderFailure(){contextLost=true;clearInput();audio.setMuted(true);prof
 
 function frame(time) {
   if(contextLost||document.hidden){abBackfire.reset();last=0;measuringSince=0;measuredFrames=0;requestAnimationFrame(frame);return;}
-  if(showroomView){const v=showroomView;if(v.camera.aspect!==Math.max(.35,innerWidth/Math.max(1,innerHeight)))setShowroomCamera(v);if(v.dirty){try{renderer.render(v.scene,v.camera);v.dirty=false;}catch(e){closeShowroomView();renderFailure();}}requestAnimationFrame(frame);return;}
+  if(showroomView){const v=showroomView;if(v.spin){const step=v.lastSpin==null?0:Math.min(.05,Math.max(0,(time-v.lastSpin)/1000));v.lastSpin=time;v.yaw+=step*.55;setShowroomCamera(v);}if(v.previewLook?.led==='rgb'&&v.lastLedTick!==Math.floor(time/1000)){v.lastLedTick=Math.floor(time/1000);updateABShowroomLook(v,time);}if(v.camera.aspect!==Math.max(.35,innerWidth/Math.max(1,innerHeight)))setShowroomCamera(v);if(v.dirty){try{renderer.render(v.scene,v.camera);v.dirty=false;}catch(e){closeShowroomView();renderFailure();}}requestAnimationFrame(frame);return;}
   const dt=last?Math.min(.045,Math.max(0,(time-last)/1000)):1/60;
   last=time;
   const body=driving?car:avatar;
