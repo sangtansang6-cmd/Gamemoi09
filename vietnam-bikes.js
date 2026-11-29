@@ -352,6 +352,6 @@ export function prepareImportedBike(T,source,spec){
  if(!(f.z<r.z&&r.z-f.z>.85&&r.z-f.z<1.7&&f.y>.18&&f.y<.45&&Math.abs(f.y-r.y)<.1&&l.x<h.x&&h.x-l.x>.35&&h.x-l.x<.85&&l.y>.85&&l.y<1.45&&h.y>.85&&h.y<1.45))throw Error('Sai hướng hoặc tỷ lệ xe / ghi đông');
  const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
  if(!(size.z>1.4&&size.z<2.5&&size.x>.35&&size.x<1.1&&size.y>.8&&size.y<1.65&&Math.abs(bounds.min.y)<.15))throw Error('Xe phải dùng mét và đứng trên mặt đất');
- model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(o.name==='Signal_-1'||o.name.startsWith('Signal_L'))o.userData.side=-1;if(o.name==='Signal_1'||o.name.startsWith('Signal_R'))o.userData.side=1;});
+ model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();if(/^Signal_-1(?:_|$)/.test(o.name)||o.name.startsWith('Signal_L'))o.userData.side=-1;if(/^Signal_1(?:_|$)/.test(o.name)||o.name.startsWith('Signal_R'))o.userData.side=1;});
  root.userData={kind:spec.kind,wheelRadius:f.y,seatY:.86,imported:true};return {root,wheels:[front,rear]};
 }

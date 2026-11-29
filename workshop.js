@@ -6,7 +6,81 @@ export const RETAIL_STATIONS=Object.freeze({stock:[0,1.8],shelf:[0,-.8],register
 const fixtures=[{x:-4,z:-1,w:3.4,d:6.2},{x:4,z:-1,w:3.4,d:6.2},{x:-4,z:4,w:3.2,d:1.4},{x:4,z:4,w:3.2,d:1.4}];
 export function workStation(room,station){const p=(room==='workshop'?WORKSHOP.stations:room==='supermarket'?RETAIL_STATIONS:{})[station];return p?[p[0]+(room==='workshop'?WORKSHOP.center:1150),p[1]]:null;}
 export function workshopAllowed(x,z,r=0){x-=WORKSHOP.center;return Math.abs(x)<WORKSHOP.w/2-.18-r&&Math.abs(z)<WORKSHOP.d/2-.18-r&&!fixtures.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r);}
-export function normalizeWorkshop(raw){const condition={};for(let i=0;i<VEHICLE_COUNT;i++){const n=raw?.condition?.[i];if(Number.isInteger(n)&&n>=0&&n<100)condition[i]=n;}const styles={};for(let i=0;i<VEHICLE_COUNT;i++){const v=raw?.styles?.[i];if(v&&CUSTOM_PACKAGES.some(p=>p.id===v.id)&&Number.isInteger(v.paint)&&v.paint>=0&&v.paint<PAINT_COUNT)styles[i]={id:v.id,paint:v.paint};}const accessories=normalizeAccessories(raw?.accessories),extraUnlocks=normalizeAccessoryExtras(raw?.extraUnlocks),selected=normalizeAccessoryExtras(raw?.extras),extras={};for(const [index,items] of Object.entries(selected)){const valid=Object.fromEntries(Object.keys(items).filter(id=>extraUnlocks[index]?.[id]).map(id=>[id,true]));if(Object.keys(valid).length)extras[index]=valid;}return {condition,...(Object.keys(styles).length?{styles}:{}),...(Object.keys(accessories).length?{accessories}:{}),...(Object.keys(extraUnlocks).length?{extraUnlocks}:{}),...(Object.keys(extras).length?{extras}:{})};}
+export function normalizeWorkshop(raw){const condition={};for(let i=0;i<VEHICLE_COUNT;i++){const n=raw?.condition?.[i];if(Number.isInteger(n)&&n>=0&&n<100)condition[i]=n;}const styles={};for(let i=0;i<VEHICLE_COUNT;i++){const v=raw?.styles?.[i];if(v&&CUSTOM_PACKAGES.some(p=>p.id===v.id)&&Number.isInteger(v.paint)&&v.paint>=0&&v.paint<PAINT_COUNT)styles[i]={id:v.id,paint:v.paint};}const accessories=normalizeAccessories(raw?.accessories),extraUnlocks=normalizeAccessoryExtras(raw?.extraUnlocks),selected=normalizeAccessoryExtras(raw?.extras),extras={};for(const [index,items] of Object.entries(selected)){const valid=Object.fromEntries(Object.keys(items).filter(id=>extraUnlocks[index]?.[id]).map(id=>[id,true]));if(Object.keys(valid).length)extras[index]=valid;}const ab160Look=normalizeAB160Look(raw?.ab160Look);return {condition,...(Object.keys(ab160Look).length?{ab160Look}:{}),...(Object.keys(styles).length?{styles}:{}),...(Object.keys(accessories).length?{accessories}:{}),...(Object.keys(extraUnlocks).length?{extraUnlocks}:{}),...(Object.keys(extras).length?{extras}:{})};}
+// V15: cosmetic preferences for imported AB160 only, saved independently.
+export const AB160_LOOKS=Object.freeze({
+ rim:Object.freeze([{id:'silver',label:'Bạc nguyên bản',color:0xbfc8d0,cost:0},{id:'gold',label:'Vàng champagne',color:0xc9a76d,cost:80},{id:'black',label:'Đen graphite',color:0x30343b,cost:70}].map(Object.freeze)),
+ shock:Object.freeze([{id:'gold',label:'Vàng nguyên bản',color:0xe8a42e,cost:0},{id:'silver',label:'Bạc',color:0xc5c9ce,cost:65},{id:'red',label:'Đỏ Candy',color:0xc72d46,cost:65}].map(Object.freeze)),
+ seat:Object.freeze([{id:'stock',label:'Da đen nguyên bản',cost:0},{id:'graphite',label:'Da graphite',color:0xa9b9c9,cost:55},{id:'brown',label:'Da nâu',color:0xd4a272,cost:65}].map(Object.freeze)),
+ led:Object.freeze([{id:'stock',label:'LED xanh trắng nguyên bản',cost:0},{id:'white',label:'LED trắng',cost:35},{id:'rgb',label:'LED RGB trưng bày',cost:80}].map(Object.freeze))
+});
+export function normalizeAB160Look(raw){
+ const out={};for(const key of Object.keys(AB160_LOOKS)){if(AB160_LOOKS[key].some(o=>o.id===raw?.[key]))out[key]=raw[key];}return out;
+}
+export function ab160Look(profile){return normalizeAB160Look(profile?.life?.workshop?.ab160Look);}
+export function buyAB160Look(profile,index,kind,key,id){
+ const options=Object.hasOwn(AB160_LOOKS,key)?AB160_LOOKS[key]:null,option=options?.find(o=>o.id===id);
+ if(kind!=='ab'||index!==3||!profile?.owned?.includes(index)||!option||!profile?.life?.workshop)return {ok:false,message:'Lựa chọn không tương thích.'};
+ const look=ab160Look(profile),current=look[key]??options[0].id;
+ if(current===id)return {ok:false,message:'Đang sử dụng lựa chọn này.'};
+ if(!Number.isSafeInteger(profile.cash)||profile.cash<option.cost)return {ok:false,message:'Ví không đủ tiền.'};
+ profile.cash-=option.cost;profile.life.workshop.ab160Look={...look,[key]:id};
+ return {ok:true,cost:option.cost,message:'Đã cập nhật '+option.label+' · '+option.cost+' ₫'};
+}
+// CPU recolor: preserve neutral highlights, dark plastic, chrome and blue lamps.
+export function recolorAB160Pixels(data,color){
+ const rgb=[(color>>16)&255,(color>>8)&255,color&255],peak=Math.max(1,...rgb);
+ const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+ for(let i=0;i<data.length;i+=4){
+  const r=data[i],g=data[i+1],b=data[i+2],chroma=r-Math.max(g,b);
+  const mix=clamp((chroma-12)/35,0,1)*clamp((r-32)/45,0,1);
+  if(!mix)continue;
+  const lum=clamp(r/190,.05,1.5),highlight=clamp((r-205)/50,0,1)*.4;
+  for(let c=0;c<3;c++){const value=rgb[c]*lum*(.65+.35*peak/255)+highlight*(255-rgb[c]);data[i+c]=Math.round(clamp(data[i+c]*(1-mix)+value*mix,0,255));}
+ }
+ return data;
+}
+const abPaintCache=new WeakMap();
+export function disposeImportedABLook(root){const state=abPaintCache.get(root);if(state){for(const m of state.paint)if(m.map===state.variant){m.map=state.baseMap;m.needsUpdate=true;}state.variant?.dispose();abPaintCache.delete(root);}}
+export function supportsAB160Look(root){return Boolean(root?.userData?.imported&&root.userData.kind==='ab'&&root.getObjectByName('AB160_Body_Static')&&root.getObjectByName('AB160_Front_Rim_Polished')&&root.getObjectByName('AB160_Shock_L_Coil'));}
+export function supportsAB160Seat(root){let found=false;root?.traverse(o=>{if(o.isMesh&&(Array.isArray(o.material)?o.material:[o.material]).some(m=>m?.name==='V18_Seat_Leather'))found=true;});return found;}
+export function applyImportedABLook(T,root,look,color,stockPaint=false){
+ if(!supportsAB160Look(root))return false;
+ let state=abPaintCache.get(root);
+ if(!state){const materials=new Set();root.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});
+  const paint=[...materials].filter(m=>m.name==='Paint'&&m.map);const originals=new Map([...materials].map(m=>[m,m.color?.clone()]));
+  state={materials,paint,originals,baseMap:paint[0]?.map,variant:null,key:null};abPaintCache.set(root,state);
+ }
+ // The original color texture already includes candy paint, seat and decals; never multiply it by a body color.
+ for(const m of state.paint)m.color.setHex(0xffffff);
+ const key=stockPaint?'stock':color;
+ if(state.key!==key){
+  let map=state.baseMap,variant=null;
+  if(!stockPaint&&map?.image){
+   try{const image=map.image,canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    if(!ctx)throw Error('Canvas unavailable');ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);recolorAB160Pixels(pixels.data,color);ctx.putImageData(pixels,0,0);
+    variant=new T.CanvasTexture(canvas);for(const field of ['flipY','colorSpace','wrapS','wrapT','magFilter','minFilter','anisotropy','generateMipmaps','mapping','channel'])variant[field]=map[field];variant.offset.copy(map.offset);variant.repeat.copy(map.repeat);variant.center.copy(map.center);variant.rotation=map.rotation;variant.needsUpdate=true;
+   }catch{variant?.dispose();variant=null;}
+  }
+  for(const m of state.paint){m.map=variant||state.baseMap;m.needsUpdate=true;}
+  state.variant?.dispose();state.variant=variant;state.key=key;
+ }
+ for(const m of state.materials){
+  const original=state.originals.get(m);if(!original)continue;
+  if(/^V5_Polished_Alloy$/.test(m.name)){const option=AB160_LOOKS.rim.find(o=>o.id===look.rim);if(option&&option.id!=='silver')m.color.setHex(option.color);else m.color.copy(original);}
+  if(m.name==='V18_Seat_Leather'){const option=AB160_LOOKS.seat.find(o=>o.id===look.seat);if(option?.color)m.color.copy(original).multiply(new T.Color(option.color));else m.color.copy(original);}
+  if(/^V6_(Anodized_Gold|Gold_Spring)$/.test(m.name)){const option=AB160_LOOKS.shock.find(o=>o.id===look.shock);if(option&&option.id!=='gold')m.color.setHex(option.color);else m.color.copy(original);}
+ }
+ return true;
+}
+export function importedABLampColor(name,look,time,braking){
+ if(name==='Taillamp_Brake')return 0xff183b;
+ if(name.startsWith('Headlamp_'))return look?.led==='white'?0xe5f5ff:name.includes('Projector')?0x287dff:0xbcefff;
+ if(braking)return 0xff183b;
+ if(look?.led==='rgb'){const colors=[0xff526d,0xffc56c,0x69efb3,0x54dfff,0x647dff,0xd28cff];return colors[Math.floor(Math.max(0,Number.isFinite(time)?time:0)/1000)%colors.length];}
+ return look?.led==='white'?0xe5f5ff:0x86d6ff;
+}
+
 export function carCondition(life,index){return life.workshop.condition[index]??100;}
 export function damageVehicle(life,index,amount){if(!Number.isInteger(index)||index<0||index>=VEHICLE_COUNT||!Number.isFinite(amount)||amount<=0)return;life.workshop.condition[index]=Math.max(0,carCondition(life,index)-Math.ceil(amount));}
 export function repairQuote(profile,index){if(!Number.isInteger(index)||!profile.owned.includes(index))return null;const condition=carCondition(profile.life,index);return {condition,cost:(100-condition)*3};}

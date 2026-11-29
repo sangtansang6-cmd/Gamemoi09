@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Studio âm thanh AB160</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11191d;color:#edf0eb;font:16px system-ui,sans-serif}main{max-width:680px;margin:auto;padding:22px}a{color:#a8e3cf}h1{font-size:28px}p{line-height:1.55;color:#c8d1ce}section{background:#1d2a2f;border:1px solid #35484d;border-radius:16px;padding:16px;margin:16px 0}label{display:block;margin:14px 0 6px}select,input,button{width:100%;max-width:100%;font:inherit;color:inherit;background:#27393e;border:1px solid #51665f;padding:12px;border-radius:8px}button{margin-top:10px}button:disabled{opacity:.5}audio{width:100%;margin-top:14px}#status{white-space:pre-wrap;overflow-wrap:anywhere}li{margin:8px 0;overflow-wrap:anywhere}small{color:#b4c8bf}
+</style></head><body><main><a href="index.html">← Quay lại game</a><h1>Studio âm thanh AB160</h1><p>Nhập các đoạn âm thanh có sẵn cho xe ảo. File chỉ lưu trên thiết bị, không tải lên máy chủ. Không thay đổi tiến độ game.</p>
+<section><label for="slot">Loại âm thanh</label><select id="slot"><option value="idle">Garanti (đoạn lặp)</option><option value="start">Khởi động</option><option value="stop">Tắt máy</option><option value="backfire-1">Backfire 1</option><option value="backfire-2">Backfire 2</option><option value="backfire-3">Backfire 3</option></select>
+<label for="file">Chọn bản thu MP3, WAV hoặc M4A</label><input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a">
+<label for="credit">Nguồn / quyền sử dụng</label><input id="credit" maxlength="300" placeholder="Ví dụ: tên tác giả, CC0"><small>Tối đa 4 MiB, thời lượng từ 0,04 đến 30 giây. Chỉ nhập âm thanh bạn có quyền sử dụng.</small>
+<audio id="preview" controls preload="none"></audio><button id="save">Kiểm tra và lưu bản thu</button><button id="remove">Xóa bản thu của vị trí này</button><p id="status" role="status" aria-live="polite">Chưa chọn file.</p>
+</section><section><h2>Trạng thái bộ âm thanh</h2><ul id="list"></ul><p>Vị trí chưa có bản thu sẽ sử dụng âm thanh có sẵn của game. Quay lại game và tải lại trang sau khi lưu.</p></section>
+<section><h2>Nguồn âm thanh tham khảo</h2><p><a href="https://bigsoundbank.com/motorcycle-s0281.html" target="_blank" rel="noopener noreferrer">Motorcycle — BigSoundBank (CC0)</a> · <a href="https://sfxfree.com/sound/fs-705363-backfiring-motorbike-pass" target="_blank" rel="noopener noreferrer">Backfiring Motorbike Pass — SFX Free (CC0)</a></p><small>Đây là bản thu xe máy, chưa xác nhận đúng Air Blade 160.</small></section>
+</main><script type="module">
+import {AB_AUDIO_SLOTS,AB_AUDIO_MAX_BYTES,readABAudio,saveABAudio,removeABAudio} from './audio-engine.js';
+const $=id=>document.getElementById(id);
+const names={idle:'Garanti',start:'Khởi động',stop:'Tắt máy','backfire-1':'Backfire 1','backfire-2':'Backfire 2','backfire-3':'Backfire 3'};
+let url=null,busy=false;
+function status(s){$('status').textContent=s;}
+function setBusy(v){busy=v;for(const id of ['save','remove','slot','file','credit'])$(id).disabled=v;}
+function preview(blob){$('preview').pause();if(url)URL.revokeObjectURL(url);url=blob?URL.createObjectURL(blob):null;if(url)$('preview').src=url;else{$('preview').removeAttribute('src');$('preview').load();}}
+function fail(e){status('Lỗi: '+(e?.message||String(e)));}
+async function refresh(){const data=await Promise.all(AB_AUDIO_SLOTS.map(async name=>[name,await readABAudio(name)]));$('list').replaceChildren(...data.map(([name,value])=>{const li=document.createElement('li');li.textContent=names[name]+': '+(value?value.filename+' ('+value.duration.toFixed(2)+' giây)':'Chưa nhập');return li;}));}
+async function select(){const value=await readABAudio($('slot').value);$('file').value='';$('credit').value=value?.credit||'';preview(value?new Blob([value.bytes]):null);status(value?'Đã lưu: '+value.filename:'Chưa có bản thu cho vị trí này.');}
+$('slot').onchange=()=>select().catch(fail);
+$('file').onchange=()=>{const f=$('file').files[0];if(!f){preview(null);return;}if(!f.size||f.size>AB_AUDIO_MAX_BYTES){$('file').value='';preview(null);status('File không hợp lệ hoặc lớn hơn 4 MiB.');return;}preview(f);status('Nghe thử trước khi lưu: '+f.name);};
+$('save').onclick=async()=>{if(busy)return;const f=$('file').files[0],slot=$('slot').value,credit=$('credit').value.trim();if(!f||!f.size||f.size>AB_AUDIO_MAX_BYTES)return status('Chọn file tối đa 4 MiB.');if(!credit)return status('Điền nguồn và quyền sử dụng trước khi lưu.');let ctx;setBusy(true);try{const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)throw Error('Trình duyệt không hỗ trợ Web Audio');ctx=new Audio();const bytes=await f.arrayBuffer(),decoded=await ctx.decodeAudioData(bytes.slice(0));if(!Number.isFinite(decoded.duration)||decoded.duration<=.04||decoded.duration>30)throw Error('Đoạn âm thanh phải dài hơn 0,04 và không quá 30 giây.');await saveABAudio(slot,bytes,{filename:f.name,credit,duration:decoded.duration});await refresh();status('Đã lưu '+f.name+' cho '+names[slot]+'.');}catch(e){fail(e);}finally{if(ctx)await ctx.close().catch(()=>{});setBusy(false);}};
+$('remove').onclick=async()=>{if(busy)return;setBusy(true);try{await removeABAudio($('slot').value);await refresh();await select();status('Đã xóa bản thu. Game sẽ dùng âm thanh dự phòng.');}catch(e){fail(e);}finally{setBusy(false);}};
+window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);});
+refresh().then(select).catch(fail);
+</script></body></html>
