@@ -111,8 +111,49 @@ export function createAudioEngine() {
   const backfire=createBackfireSequencer(),popBuffers=new Map(),activePops=new Set();
   let remoteEngine=null,remoteFilter=null,remoteBus=null,lastDrive=null,abAudioMemory=null;
   const activeTransients=new Set();
+  // V14.1: optional local, licensed field recordings; never fetch third-party URLs.
+  let recordedPackPromise=null,recordedLoop=null,recordedLoopGain=null;
+  const recordedBuffers=new Map();
+  const recordedNames=['idle','start','stop','backfire-1','backfire-2','backfire-3'];
+  function loadRecordedPack(){
+    if(recordedPackPromise)return recordedPackPromise;
+    recordedPackPromise=Promise.allSettled(recordedNames.map(async name=>{
+      const response=await fetch(new URL('./assets/audio/ab160/'+name+'.mp3',import.meta.url));
+      if(!response.ok)throw Error('sample unavailable');
+      const bytes=await response.arrayBuffer();
+      if(bytes.byteLength>4*1024*1024)throw Error('sample too large');
+      const buffer=await context.decodeAudioData(bytes);
+      if(buffer.duration>.04&&buffer.duration<=30)recordedBuffers.set(name,buffer);
+    })).then(()=>recordedBuffers.size);
+    return recordedPackPromise;
+  }
+  function stopRecordedLoop(){
+    if(!recordedLoop)return;
+    try{recordedLoop.stop();}catch{}
+    recordedLoop.disconnect();recordedLoopGain.disconnect();
+    recordedLoop=null;recordedLoopGain=null;
+  }
+  function syncRecordedLoop(active,voice,t){
+    // One stable idle loop, pitched by the existing virtual engine state.
+    if(!active||muted||!recordedBuffers.has('idle')){stopRecordedLoop();return false;}
+    if(!recordedLoop){
+      recordedLoop=context.createBufferSource();recordedLoop.buffer=recordedBuffers.get('idle');recordedLoop.loop=true;
+      recordedLoopGain=context.createGain();recordedLoopGain.gain.value=0;
+      recordedLoop.connect(recordedLoopGain).connect(master);recordedLoop.start(t);
+    }
+    recordedLoop.playbackRate.setTargetAtTime(Math.max(.85,Math.min(2.3,voice.rpm/1500)),t,.12);
+    recordedLoopGain.gain.setTargetAtTime(Math.min(.16,voice.gain*.85),t,.12);return true;
+  }
+  function playRecordedTransient(name,t){
+    const buffer=recordedBuffers.get(name);if(!buffer)return false;
+    const source=context.createBufferSource(),gain=context.createGain();
+    source.buffer=buffer;gain.gain.value=.12;source.connect(gain).connect(master);
+    activeTransients.add(source);source.onended=()=>{activeTransients.delete(source);source.disconnect();gain.disconnect();};
+    source.start(t);return true;
+  }
   function stopTransients(){for(const o of activeTransients){try{o.stop(context.currentTime);}catch{}}activeTransients.clear();}
   function engineTransient(kind,frequency,t,id){
+    if(id==='ab'&&playRecordedTransient(kind,t))return;
     const osc=context.createOscillator(),gain=context.createGain();const duration=id==='ab'?(kind==='start'?.48:kind==='stop'?.30:.12):(kind==='start'?.38:kind==='stop'?.26:.12);
     osc.type=kind==='shift'||id==='ab'?'triangle':'sawtooth';osc.frequency.setValueAtTime(Math.max(22,frequency*(kind==='start'?.45:1)),t);
     osc.frequency.exponentialRampToValueAtTime(Math.max(18,frequency*(kind==='start'?1.15:kind==='stop'?.25:.65)),t+duration);
@@ -122,7 +163,12 @@ export function createAudioEngine() {
   function stopPops(){for(const source of activePops){try{source.stop(context.currentTime);}catch{}}activePops.clear();backfire.reset();}
   function playPop(event){
     if(!popBuffers.has(event.variant)){const sample=makeBackfireSample(context.sampleRate,event.variant),buffer=context.createBuffer(1,sample.length,context.sampleRate);buffer.getChannelData(0).set(sample);popBuffers.set(event.variant,buffer);}
-    const source=context.createBufferSource(),gain=context.createGain();source.buffer=popBuffers.get(event.variant);gain.gain.value=event.gain;source.connect(gain).connect(master);activePops.add(source);source.onended=()=>{activePops.delete(source);source.disconnect();gain.disconnect();};source.start(context.currentTime);
+    const source=context.createBufferSource(),gain=context.createGain();
+    const samples=['backfire-1','backfire-2','backfire-3'].map(n=>recordedBuffers.get(n)).filter(Boolean);
+    source.buffer=samples.length?samples[Math.abs(Math.trunc(event.variant||0))%samples.length]:popBuffers.get(event.variant);
+    gain.gain.value=samples.length?Math.min(.22,Math.max(0,event.gain*.22)):event.gain;
+    source.connect(gain).connect(master);activePops.add(source);
+    source.onended=()=>{activePops.delete(source);source.disconnect();gain.disconnect();};source.start(context.currentTime);
   }
   function noise(gain,filterFrequency) {
     const length=context.sampleRate*2,buffer=context.createBuffer(1,length,context.sampleRate),data=buffer.getChannelData(0);
@@ -151,6 +197,7 @@ export function createAudioEngine() {
       remoteBus=spatialBus();remoteEngine=context.createOscillator();remoteEngine.type='triangle';remoteEngine.frequency.value=55;remoteFilter=context.createBiquadFilter();remoteFilter.type='lowpass';remoteFilter.frequency.value=420;remoteEngine.connect(remoteFilter).connect(remoteBus.gain);remoteEngine.start();riverBus=spatialBus();noise(riverBus.gain,930);drumBus=spatialBus();
     }
     if(context.state==='suspended') await context.resume();
+    if(context.state==='running')loadRecordedPack();
     return context.state==='running';
   }
   function update({speed=0,maxSpeed=20,driving=false,vehicleId='comet',throttle=0,weather='clear',festival=0,festivalPan=0,traffic=0,trafficPan=0,trafficSpeed=0,river=0,riverPan=0,walking=false,running=false,indoors=false,backfireEvent=undefined}={}) {
@@ -169,7 +216,8 @@ export function createAudioEngine() {
     engine.frequency.setTargetAtTime(voice.frequency,t,vehicleId==='ab'?(throttle>.15?voice.attack:voice.release):(throttle>.15?.085:.23));
     engineBass.frequency.setTargetAtTime(Math.max(12,voice.frequency*.5),t,vehicleId==='ab'?(throttle>.15?voice.attack+.025:voice.release):(throttle>.15?.11:.24));
     engineFilter.frequency.setTargetAtTime(voice.cutoff,t,.12);
-    engineGain.gain.setTargetAtTime(voice.gain,t,.10);bassGain.gain.setTargetAtTime(voice.bass,t,.13);airGain.gain.setTargetAtTime(voice.air,t,.16);
+    const realLoop=syncRecordedLoop(vehicleId==='ab'&&driving,voice,t);
+    engineGain.gain.setTargetAtTime(voice.gain*(realLoop?.22:1),t,.10);bassGain.gain.setTargetAtTime(voice.bass*(realLoop?.25:1),t,.13);airGain.gain.setTargetAtTime(voice.air*(realLoop?.25:1),t,.16);
     rainGain.gain.setTargetAtTime(ambience.rain*.16*(indoors?.16:1),t,.5);
     windGain.gain.setTargetAtTime(ambience.wind*.12*(indoors?.12:1),t,.6);
     mix(trafficBus,traffic*.22,trafficPan,t);mix(riverBus,river*.16,riverPan,t);mix(drumBus,1,festivalPan,t);
@@ -178,6 +226,6 @@ export function createAudioEngine() {
     if(!muted&&festival>.04&&context.state==='running'&&t>=nextDrum){const accents=[1,.48,.75,.45,1,.68,.52,.78],accent=accents[beat++%accents.length];const osc=context.createOscillator(),g=context.createGain();osc.type='sine';osc.frequency.setValueAtTime(155+accent*35,t);osc.frequency.exponentialRampToValueAtTime(52,t+.15);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.24*festival*accent,t+.009);g.gain.exponentialRampToValueAtTime(.001,t+.22);osc.connect(g).connect(drumBus.gain);osc.start(t);osc.stop(t+.24);osc.onended=()=>{osc.disconnect();g.disconnect();};nextDrum=t+.28;}
 
   }
-  function setMuted(value) {muted=Boolean(value);if(muted){stopPops();stopTransients();lastDrive=null;abAudioMemory=null;}if(master&&context) master.gain.setTargetAtTime(muted?0:.36,context.currentTime,.08);}
-  return {unlock,update,setMuted,get ready(){return context?.state==='running';}};
+  function setMuted(value) {muted=Boolean(value);if(muted){stopPops();stopTransients();stopRecordedLoop();lastDrive=null;abAudioMemory=null;}if(master&&context) master.gain.setTargetAtTime(muted?0:.36,context.currentTime,.08);}
+  return {unlock,update,setMuted,get ready(){return context?.state==='running';},get recordedSamples(){return [...recordedBuffers.keys()];}};
 }
