@@ -1,9 +1,14 @@
 // Original, stylized Vietnamese street motorcycles, made for this game. No licensed logos.
 export const BIKE_SPECS=[
  {name:'AB 160 • Candy Custom',kind:'ab',color:0x8e173d,price:0,max:160/3.6,acceleration:7.5,brake:10,grip:1.05,mass:115},
- {name:'Wave 110 • Trắng ngọc',kind:'wave',color:0xf3f4f4,price:0,max:110/3.6,acceleration:7,brake:9.8,grip:1.12,mass:100},
- {name:'Vision 110 • Xanh ngọc',kind:'vision',color:0x287e83,price:0,max:110/3.6,acceleration:7.2,brake:10,grip:1.08,mass:105}
+ {name:'Wave 110 • Crimson Ultra',kind:'wave',color:0xf3f4f4,price:0,max:110/3.6,acceleration:7,brake:9.8,grip:1.12,mass:100},
+ {name:'Vision 110 • Jade Ultra',kind:'vision',color:0x287e83,price:0,max:110/3.6,acceleration:7.2,brake:10,grip:1.08,mass:105}
 ];
+// Fictional arcade handling bonus, exclusive to the game's closed circuit.
+export function ultraTrackSpec(spec,inCircuit=false){
+ if(!inCircuit||!['wave','vision'].includes(spec?.kind))return spec;
+ return {...spec,acceleration:spec.acceleration*(spec.kind==='wave'?1.28:1.22),grip:Math.min(1.3,spec.grip*1.08)};
+}
 // New models are appended to the vehicle catalog; legacy indexes never move.
 export const NEW_BIKE_SPECS=Object.freeze([
  {name:'Exciter 155 • Racing Blue Custom',kind:'exciter',family:'wave',color:0x164bc4,accent:0x62eaff,price:620,max:155/3.6,acceleration:8.4,brake:11,grip:1.15,mass:121,paintIndex:9},
@@ -35,7 +40,7 @@ export function buildVietnamBike(T,spec){
  const paint=new T.MeshPhysicalMaterial({color:spec.color,roughness:ab?.22:.24,metalness:ab?.37:.38,clearcoat:1,clearcoatRoughness:ab?.13:.16});paint.name='Paint';const dark=mat(spec.color,.32,.35,'PaintDark');dark.color.multiplyScalar(.68);
  const black=mat(0x15181d,.78),rubber=mat(0x17191b,.94),seat=mat(ab?0x17202a:0x27252b,.88),metal=mat(0xa9b7c4,.28,.8),gold=mat(isWave?0xe1e5e9:ab?0xd2dce3:0x484b50,.28,.75,'Rim'),engine=mat(0x444b53,.45,.55),trim=mat(0x212d39,.35,.4),white=mat(0xf6eee0,.25,.05),red=mat(0xb52d37,.3),amber=mat(0xf7a22d,.35);
  const remaster=spec.kind==='wave'||spec.kind==='vision';
- if(remaster){paint.roughness=spec.kind==='wave'?.24:.29;paint.metalness=spec.kind==='wave'?.23:.19;paint.clearcoatRoughness=.20;paint.envMapIntensity=1.1;dark.roughness=.42;seat.roughness=.82;}
+ if(remaster){paint.roughness=spec.kind==='wave'?.20:.24;paint.metalness=spec.kind==='wave'?.27:.25;paint.clearcoatRoughness=.16;paint.envMapIntensity=1.2;dark.roughness=.38;seat.roughness=.79;}
  const parts=[];
  const mesh=(p,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;};
  const box=(p,m,x,y,z,w,h,d)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
@@ -322,7 +327,7 @@ export function buildVietnamBike(T,spec){
  }
  // V19.7: model-specific cosmetic fairing inserts, integrated seam details and trim.
  if(remaster){
-  const wave=spec.kind==='wave',accent=mat(wave?0x9b233b:0xb49a6d,.36,.35),insert=mat(wave?0x333841:0x26353a,.52,.12);
+  const wave=spec.kind==='wave',accent=mat(wave?0xc82b43:0xd7b776,.25,.48),insert=mat(wave?0x292d36:0x183436,.39,.22),bright=mat(wave?0xe3e8ef:0xa3e5d7,.29,.35),seam=mat(wave?0x9c4f55:0xb9a275,.82);
   for(const side of [-1,1]){
    if(wave){
     sidePatch('Wave197_ShieldGraphic_'+side,'Wave_Shield',[[-.49,.78],[-.40,.87],[-.33,.86],[-.42,.80],[-.46,.75]],accent,side,.007);
@@ -331,10 +336,20 @@ export function buildVietnamBike(T,spec){
     sidePatch('Vision197_LowerInset_'+side,'Vision_Nose',[[-.51,.58],[-.39,.67],[-.29,.79],[-.36,.64],[-.44,.57]],insert,side,.006);
     sidePatch('Vision197_TailAccent_'+side,'Vision_Tail',[[.34,.72],[.55,.78],[.76,.79],[.66,.76],[.44,.72]],accent,side,.007);
    }
-   sidePatch((wave?'Wave':'Vision')+'197_SeatSeam_'+side,'ContouredSeat',[[.25,.845],[.44,.875],[.65,.895],[.80,.899],[.65,.890],[.44,.870]],mat(0x68656a,.85),side,.004);
+   sidePatch((wave?'Wave':'Vision')+'197_SeatSeam_'+side,'ContouredSeat',[[.25,.845],[.44,.875],[.65,.895],[.80,.899],[.65,.890],[.44,.870]],seam,side,.004);
    const bar=mesh(root,new T.TorusGeometry(.031,.0035,6,20),accent,side*.336,1.18,-.45);bar.rotation.y=Math.PI/2;bar.name='Bike197_BarTrim_'+side;steerParts.push(bar);
   }
-  // Distinct wheel presentation with polished rim materials; no physics changes.
+  // Game-only layered graphics, projected onto the existing fairing.
+  for(const side of [-1,1]){
+   if(wave){
+    sidePatch('WaveUltra_CrimsonStreak_'+side,'Wave_Tail',[[.27,.735],[.43,.796],[.65,.83],[.56,.79],[.35,.73]],accent,side,.009);
+    sidePatch('WaveUltra_SilverEdge_'+side,'Wave_Shield',[[-.47,.73],[-.39,.85],[-.34,.89],[-.38,.83],[-.46,.71]],bright,side,.011);
+   }else{
+    sidePatch('VisionUltra_JadeRibbon_'+side,'Vision_Tail',[[.30,.64],[.47,.71],[.70,.80],[.62,.75],[.39,.66]],bright,side,.010);
+    sidePatch('VisionUltra_GoldLine_'+side,'Vision_Nose',[[-.55,.70],[-.44,.84],[-.36,.94],[-.42,.83],[-.54,.68]],accent,side,.010);
+   }
+  }
+  // Distinct wheel presentation with polished rim materials; no physical modification.
   gold.color.setHex(wave?0xd7dce0:0x747c83);gold.roughness=.33;gold.metalness=.70;
   for(const wheel of wheels){const stripe=mesh(wheel,new T.TorusGeometry(r-.095,.003,6,48),accent,.041,0,0);stripe.rotation.y=Math.PI/2;stripe.name='Bike197_RimDetail';}
  }
@@ -350,7 +365,7 @@ export function buildVietnamBike(T,spec){
  function batch(parent){const groups=new Map();for(const o of parent.children.slice()){if(!o.isMesh||o.name)continue;if(!groups.has(o.material))groups.set(o.material,[]);groups.get(o.material).push(o);}
  for(const [m,list] of groups){if(list.length<2)continue;const pos=[],nor=[];for(const o of list){o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrix);for(const n of g.attributes.position.array)pos.push(n);for(const n of g.attributes.normal.array)nor.push(n);g.dispose();o.geometry.dispose();parent.remove(o);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));mesh(parent,g,m);}}
  batch(root);batch(steering);wheels.forEach(batch);
- root.userData={kind:spec.kind,wheelRadius:r,seatY:.86,signals:lights,...(ab?{referenceStyle:"V20.0.2",mirrors:false}:remaster?{referenceStyle:'V19.7-Premium'}:{})};return {root,wheels};
+ root.userData={kind:spec.kind,wheelRadius:r,seatY:.86,signals:lights,...(ab?{referenceStyle:"V20.0.2",mirrors:false}:remaster?{referenceStyle:'V19.8-Ultra'}:{})};return {root,wheels};
 }
 
 // Presentation-only steering and banking; collision/vehicle movement remain unchanged.
