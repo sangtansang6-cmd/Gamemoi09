@@ -397,10 +397,12 @@ export function bikeDriverStyle(kind){
 export function poseBikeRider(T,rider,rig,bike,dt,time,motion={}){
  if(!rider||!rig||!bike)return;bike.updateWorldMatrix(true,true);
  const style=bikeDriverStyle(bike.userData.kind),steer=driverClamp(motion.steer,-1,1),pitch=driverClamp(motion.pitch,-.07,.07);
- const seat=bike.localToWorld(new T.Vector3(0,(bike.userData.seatY??.86)-.47,style.seatZ));
+ // AB160 V13: optional measured seat surface; preserve legacy bikes and V12 models.
+ const seatAnchor=bike.userData.imported&&bike.userData.kind==='ab'?bike.getObjectByName('DriverSeat'):null;
+ const seat=seatAnchor?seatAnchor.localToWorld(new T.Vector3(0,.045-.47,0)):bike.localToWorld(new T.Vector3(0,(bike.userData.seatY??.86)-.47,style.seatZ));
  rider.position.copy(seat);bike.getWorldQuaternion(rider.quaternion);
  poseCharacter(rig,POSES.sit,dt,0,time);
- rig.spine.position.y=.62;rig.spine.rotation.set(style.lean+pitch*1.6,-steer*.035,steer*.035);
+ rig.spine.position.y=.62;rig.spine.rotation.set(seatAnchor?-.58+pitch*1.2:style.lean+pitch*1.6,-steer*.035,steer*.035);
  rig.head.rotation.set(-rig.spine.rotation.x*.65,-steer*.19,-steer*.04);
  if(rig.helmet?.visible)for(const hair of rig.hairStyles)hair.visible=false;
  for(const {hip,knee,side} of rig.legs){hip.position.y=.47;hip.rotation.set(1.12,0,side*.28);knee.rotation.set(-2,0,0);}
