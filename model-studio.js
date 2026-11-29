@@ -15,3 +15,22 @@ $('reset').onclick=async()=>{try{await removeCustomModel($('slot').value);await 
 
 // Direct AB import from the game settings, without changing any save data.
 if(new URLSearchParams(location.search).get('slot')==='bike-ab'){$('slot').value='bike-ab';$('ab-import-help').hidden=false;$('credit').placeholder='Nguồn hoặc giấy phép của tệp AB160';update();void stored();}
+
+const publishAB=$('publish-ab'),publishStatus=$('publish-ab-status');
+const PREMIUM_HASH='d5aed68c3695b272eff6c2ebab82f82d7b3bf49218d774410dc6e5fb68945c92';
+async function sharedStatus(){
+ if(!publishAB)return;
+ try{const response=await fetch('/api/ab-model/status',{cache:'no-store'});if(response.ok&&(await response.json()).available){publishStatus.textContent='AB160 Premium đã có trên máy chủ chung.';publishAB.disabled=true;return;}}catch{}
+ const local=await readCustomModel('bike-ab');publishAB.disabled=!local?.buffer;publishStatus.textContent=local?.buffer?'Đã tìm thấy mô hình AB160 đã lưu trên iPhone. Bấm đồng bộ để chia sẻ bản Premium.':'Chưa có mô hình AB160 đã lưu trên thiết bị này.';
+}
+if(publishAB){publishAB.onclick=async()=>{publishAB.disabled=true;try{
+ const local=await readCustomModel('bike-ab');if(!local?.buffer)throw Error('Hãy lưu mô hình AB160 trước.');
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',local.buffer)),x=>x.toString(16).padStart(2,'0')).join('');
+ if(hash!==PREMIUM_HASH)throw Error('Không phải file AB160 Premium đã kiểm định.');
+ publishStatus.textContent='Đang đồng bộ mô hình đã lưu...';
+ const res=await fetch('/api/ab-model/publish',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:local.buffer});
+ const result=await res.json();if(!res.ok||!result.available)throw Error(result.error||'Chưa tải lên được.');
+ publishStatus.textContent='Thành công! AB160 Premium đã có trên máy chủ chung.';
+ }catch(e){publishStatus.textContent=e.message;publishAB.disabled=false;}};
+ if(new URLSearchParams(location.search).get('slot')==='bike-ab'){void sharedStatus();$('apply').addEventListener('click',()=>setTimeout(sharedStatus,800));}
+}
