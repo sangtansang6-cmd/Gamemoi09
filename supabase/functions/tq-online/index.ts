@@ -5,10 +5,10 @@ const validCode=(s:unknown)=>typeof s==='string'&&/^[0-9A-F]{8}$/.test(s);
 const validToken=(s:unknown)=>typeof s==='string'&&/^[a-f0-9]{48}$/.test(s);
 Deno.serve(async(req)=>{
  const action=new URL(req.url).pathname.split('/').filter(Boolean).at(-1);
- if(action==='health'&&req.method==='GET')return reply({online:true,protocol:1});
+ if(action==='health'&&req.method==='GET')return reply({online:true,protocol:2});
  if(req.method!=='POST')return reply({error:'Method not allowed'},405);
  if(req.headers.get('sec-fetch-site')==='cross-site')return reply({error:'Origin not allowed'},403);
- if(!action||!['create','join','sync','leave'].includes(action))return reply({error:'Không tìm thấy'},404);
+ if(!action||!['create','join','sync','leave','race-start'].includes(action))return reply({error:'Không tìm thấy'},404);
  if(!(req.headers.get('content-type')||'').includes('application/json'))return reply({error:'Dữ liệu không hợp lệ'},400);
  try{
    if(Number(req.headers.get('content-length')||0)>4096)return reply({error:'Dữ liệu quá lớn'},413);
@@ -19,9 +19,9 @@ Deno.serve(async(req)=>{
    let p;try{p=JSON.parse(new TextDecoder().decode(bytes));}catch{return reply({error:'Dữ liệu không hợp lệ'},400);}
    if(!p||typeof p!=='object'||Array.isArray(p))return reply({error:'Dữ liệu không hợp lệ'},400);
    if(action!=='create'&&!validCode(p.room))return reply({error:'Mã phòng không hợp lệ'},400);
-   if(['sync','leave'].includes(action)&&!validToken(p.token))return reply({error:'Phiên không hợp lệ'},403);
+   if(['sync','leave','race-start'].includes(action)&&!validToken(p.token))return reply({error:'Phiên không hợp lệ'},403);
    let pose=null;
-   if(action==='sync'){
+   if(action==='sync'||action==='race-start'){
      const q=p.pose;
      if(!q||!['city','race','hidden'].includes(q.zone)||!['walk','bike','car'].includes(q.mode)||![q.x,q.y,q.z,q.yaw].every(Number.isFinite)||Math.abs(q.x)>3000||Math.abs(q.z)>3000||Math.abs(q.y)>100||Math.abs(q.yaw)>1e6)return reply({error:'Trạng thái không hợp lệ'},400);
      pose={zone:q.zone,mode:q.mode,x:q.zone==='hidden'?0:q.x,y:q.zone==='hidden'?0:q.y,z:q.zone==='hidden'?0:q.z,yaw:q.zone==='hidden'?0:Math.atan2(Math.sin(q.yaw),Math.cos(q.yaw))};
@@ -30,7 +30,9 @@ Deno.serve(async(req)=>{
    const base=Deno.env.get('SUPABASE_URL');
    const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
    if(!base||!key)return reply({error:'Backend chưa cấu hình'},503);
-   const r=await fetch(base+'/rest/v1/rpc/tq_online_request',{method:'POST',headers:{'Content-Type':'application/json','apikey':key,'Authorization':'Bearer '+key},body:JSON.stringify({p_action:action,p_room:action==='create'?null:p.room,p_token:['sync','leave'].includes(action)?p.token:null,p_pose:pose})});
+   const racing=action==='sync'||action==='race-start';
+   const args={p_action:action,p_room:action==='create'?null:p.room,p_token:['sync','leave','race-start'].includes(action)?p.token:null,p_pose:pose,...(racing?{p_round:typeof p.round==='string'&&/^[0-9a-f-]{36}$/.test(p.round)?p.round:null,p_finished:p.finished===true}:{})};
+   const r=await fetch(base+'/rest/v1/rpc/'+(racing?'tq_online_race_request':'tq_online_request'),{method:'POST',headers:{'Content-Type':'application/json','apikey':key,'Authorization':'Bearer '+key},body:JSON.stringify(args)});
    if(!r.ok)return reply({error:'Máy chủ dữ liệu chưa khả dụng'},503);
    const result=await r.json();return reply(result,result?.error?400:200);
  }catch{return reply({error:'Không thể xử lý yêu cầu'},503);}
