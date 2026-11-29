@@ -12,7 +12,7 @@ const VOICES={
  comet:[800,5900,2,5,[1,.50,.30,.16,.12,.07],.16,.035,790],
  suv:[740,4800,1.7,5,[1,.42,.17,.28,.08,.04],.29,.042,560],
  sport:[900,6900,3,6,[1,.43,.35,.20,.12,.08],.19,.055,1250],
- ab:[1500,8300,.5,0,[1,.85,.62,.45,.31,.21,.12,.08],.25,.065,1300],
+ ab:[1500,8300,.5,0,[1,.64,.43,.25,.19,.12,.075,.04],.29,.041,1150],
  wave:[1300,7600,.5,4,[1,.95,.73,.51,.37,.25,.16,.09],.15,.065,1570],
  vision:[1550,7200,.5,0,[1,.55,.26,.13,.075,.04],.11,.032,790],
  exciter:[1350,8800,.5,5,[1,.81,.63,.42,.25,.12],.19,.06,1750],
@@ -52,9 +52,9 @@ export function abAudioFrame(base, input={}, previous=null) {
   const ratio=clamp(Math.abs(Number.isFinite(input.speed)?input.speed:0)/Math.max(1,Number.isFinite(input.maxSpeed)?input.maxSpeed:20),0,1);
   const coasting=active?(1-load)*ratio:0;
   const idle=active?(1-ratio)*(1-load):0;
-  const flutter=1+idle*(.018*Math.sin(time*13)+.009*Math.sin(time*29));
+  const flutter=1+idle*(.012*Math.sin(time*13)+.006*Math.sin(time*29));
   const state={time,load,active};
-  return {state,frequency:Math.max(18,base.frequency*flutter),cutoff:clamp(base.cutoff*(.82+.30*load+.13*coasting),180,5200),gain:active?clamp(base.gain*(.84+.14*load+.10*coasting),0,.17):0,bass:active?clamp(base.bass*(.93+.14*idle),0,.29):0,air:active?clamp(base.air*(.72+.23*load+.22*coasting),0,.075):0,attack:load>.15?.085:.15,release:coasting>.15?.19:.24};
+  return {state,frequency:Math.max(18,base.frequency*flutter),cutoff:clamp(base.cutoff*(.72+.39*load+.09*coasting),180,4400),gain:active?clamp(base.gain*(.98+.10*load+.08*coasting),0,.18):0,bass:active?clamp(base.bass*(1.05+.10*idle),0,.32):0,air:active?clamp(base.air*(.55+.32*load+.15*coasting),0,.065):0,attack:load>.15?.075:.14,release:coasting>.15?.22:.26};
 }
 export function exhaustWave(id){
  const h=(VOICES[id]||VOICES.comet)[4], [formant,texture,irregular]=COLORS[id]||COLORS.comet;
@@ -68,18 +68,23 @@ export function exhaustWave(id){
 }
 // Fictional, volume-limited arcade exhaust audio effect. No physical combustion simulation.
 export function makeBackfireSample(sampleRate,variant=0){
- const v=((variant%6)+6)%6,duration=[.18,.245,.145,.205,.285,.165][v],n=Math.ceil(sampleRate*duration),out=new Float32Array(n);
- let seed=(0x6145d+v*3871)>>>0,low=0,mid=0;
+ // Original stylized game sound: soft low thump, textured crackle, fading tail.
+ // No recording or physical exhaust model. Amplitude is bounded.
+ if(!Number.isFinite(sampleRate)||sampleRate<8000||sampleRate>192000)throw Error('Invalid audio sample rate');
+ const v=((Math.trunc(Number.isFinite(variant)?variant:0)%6)+6)%6,duration=[.16,.21,.13,.19,.25,.15][v],n=Math.ceil(sampleRate*duration),out=new Float32Array(n);
+ let seed=(0x6145d+v*3871)>>>0,low=0,mid=0,peak=0;
  for(let i=0;i<n;i++){
   const t=i/sampleRate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/2147483648-1;
-  low+=.075*(noise-low);mid+=.29*(noise-mid);
-  const attack=Math.min(1,t/.0025),fade=Math.min(1,(duration-t)/.027);
-  const crack=(noise-mid)*Math.exp(-t*(v%2?105:145));
-  const thud=Math.sin(2*Math.PI*((91+v*8)*t-70*t*t))*Math.exp(-t*(23+v%3*4));
-  const bark=(mid-low)*Math.exp(-t*39);
-  const tail=(low*.5+.16*Math.sin(2*Math.PI*(57*t)))*Math.exp(-t*15);
-  out[i]=Math.tanh((crack*.55+thud*.85+bark*.70+tail*.65)*1.25)*attack*fade;
- }return out;
+  low+=.065*(noise-low);mid+=.22*(noise-mid);
+  const attack=Math.min(1,t/.005),fade=Math.max(0,Math.min(1,(n-1-i)/(sampleRate*.035)));
+  const texture=(noise-mid)*Math.exp(-t*(95+v*8))*.24;
+  const body=Math.sin(2*Math.PI*(84+v*9)*t)*Math.exp(-t*(25+v%3*5))*.70;
+  const grit=(mid-low)*Math.exp(-t*36)*.48;
+  const tail=(low*.35+.12*Math.sin(2*Math.PI*61*t))*Math.exp(-t*17);
+  out[i]=Math.tanh((texture+body+grit+tail)*1.12)*attack*fade;peak=Math.max(peak,Math.abs(out[i]));
+ }
+ if(peak>0){const gain=Math.min(1,.76/peak);for(let i=0;i<n;i++)out[i]*=gain;}
+ return out;
 }
 export function createBackfireSequencer(random=Math.random){
  let armedSince=null,armed=false,pending=[],nextAllowed=0,lastTime=-Infinity;
@@ -147,7 +152,7 @@ export function createAudioEngine() {
   let recordedPackPromise=null,recordedLoop=null,recordedLoopGain=null;
   const recordedBuffers=new Map();
   const recordedNames=AB_AUDIO_SLOTS;
-  let onlineBackfirePromise=null,onlineBackfireState='not-requested';
+  let onlineBackfirePromise=null,onlineBackfireState='built-in-v196';
   async function loadOnlineBackfire(){
     if(onlineBackfirePromise)return onlineBackfirePromise;
     onlineBackfirePromise=(async()=>{
@@ -187,7 +192,7 @@ export function createAudioEngine() {
       if(bytes.byteLength>AB_AUDIO_MAX_BYTES)throw Error('sample too large');
       const buffer=await context.decodeAudioData(bytes);
       if(buffer.duration>.04&&buffer.duration<=30)recordedBuffers.set(name,buffer);
-    })).then(()=>recordedBuffers.size);
+    })).then(()=>{if(['backfire-1','backfire-2','backfire-3'].some(n=>recordedBuffers.has(n)))onlineBackfireState='local-or-bundled';return recordedBuffers.size;});
     return recordedPackPromise;
   }
   function stopRecordedLoop(){
@@ -229,7 +234,7 @@ export function createAudioEngine() {
     if(!samples.length&&!popBuffers.has(event.variant)){const sample=makeBackfireSample(context.sampleRate,event.variant),buffer=context.createBuffer(1,sample.length,context.sampleRate);buffer.getChannelData(0).set(sample);popBuffers.set(event.variant,buffer);}
     const source=context.createBufferSource(),gain=context.createGain();
     source.buffer=samples.length?samples[Math.abs(Math.trunc(event.variant||0))%samples.length]:popBuffers.get(event.variant);
-    gain.gain.value=samples.length?Math.min(.22,Math.max(0,event.gain*.22)):event.gain;
+    gain.gain.value=Math.min(.30,Math.max(0,event.gain*(samples.length?.30:.34)));
     source.connect(gain).connect(master);activePops.add(source);
     source.onended=()=>{activePops.delete(source);source.disconnect();gain.disconnect();};source.start(context.currentTime);
   }
@@ -268,7 +273,7 @@ export function createAudioEngine() {
     const t=context.currentTime,ambience=ambienceFor(weather);
     if(vehicleId!==voiceId){voiceId=vehicleId;if(!voiceWaves.has(vehicleId)){const wave=exhaustWave(vehicleId);voiceWaves.set(vehicleId,context.createPeriodicWave(wave.real,wave.imag));}engine.setPeriodicWave(voiceWaves.get(vehicleId));}
     const popEnabled=!muted&&context.state==='running'&&driving&&vehicleId==='ab';
-    if(popEnabled&&!onlineBackfirePromise)void loadOnlineBackfire();
+    // Use the new built-in pack or explicitly imported/bundled samples; avoid unsolicited third-party downloads.
     if(!popEnabled)stopPops();
     const pop=backfireEvent===undefined?backfire.update({time:t,vehicleId,driving,throttle,speed,maxSpeed,enabled:popEnabled}):backfireEvent;if(popEnabled&&pop)playPop(pop);
     const base=exhaustState(vehicleId,{speed,maxSpeed,throttle,driving});
