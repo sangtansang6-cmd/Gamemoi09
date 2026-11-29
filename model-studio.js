@@ -12,3 +12,6 @@ $('free-character').onclick=async()=>{const token=++version,button=$('free-chara
 let px=null;$('preview').onpointerdown=e=>{px=e.clientX;$('preview').setPointerCapture(e.pointerId);};$('preview').onpointermove=e=>{if(px!==null){angle+=(e.clientX-px)*.012;px=e.clientX;}};$('preview').onpointerup=$('preview').onpointercancel=()=>{px=null;};
 $('apply').onclick=async()=>{try{await saveCustomModel($('slot').value,buffer,{name,credit:$('credit').value.trim()});await stored();$('report').textContent+='\nĐã lưu. Quay lại game để tải mô hình.';}catch(e){$('report').textContent=e.message;}};
 $('reset').onclick=async()=>{try{await removeCustomModel($('slot').value);await stored();$('report').textContent='Đã khôi phục mô hình gốc; quay lại game.';}catch(e){$('report').textContent=e.message;}};stored();
+
+// Direct AB import from the game settings, without changing any save data.
+if(new URLSearchParams(location.search).get('slot')==='bike-ab'){$('slot').value='bike-ab';$('ab-import-help').hidden=false;$('credit').placeholder='Nguồn hoặc giấy phép của tệp AB160';update();void stored();}
