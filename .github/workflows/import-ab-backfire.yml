@@ -1,0 +1,54 @@
+name: Import licensed AB160 game audio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-ab-backfire.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ab-backfire-import
+  cancel-in-progress: false
+jobs:
+  import-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download public CC0 field recording
+        run: |
+          curl --fail --location --silent --show-error --max-time 35 --max-filesize 4194304 'https://sfxfree.com/audio/fs-705363?v=16.938500' -o /tmp/ab-source.mp3
+          test -s /tmp/ab-source.mp3
+          ffmpeg -v error -y -i /tmp/ab-source.mp3 -t 30 -ac 1 -ar 24000 -f f32le /tmp/ab-source.pcm
+      - name: Extract short candidate clips from recording
+        run: |
+          mkdir -p assets/audio/ab160
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const code=fs.readFileSync('ab-backfire-clip.js','utf8');
+          const {backfireCandidates,encodeBackfireClip}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+          const bytes=fs.readFileSync('/tmp/ab-source.pcm');
+          assert(bytes.length%4===0 && bytes.length>=24000*4*.45 && bytes.length<=24000*4*30);
+          const mono=new Float32Array(bytes.length/4);
+          for(let i=0;i<mono.length;i++)mono[i]=bytes.readFloatLE(i*4);
+          const starts=backfireCandidates([mono],24000);
+          assert.equal(starts.length,3);
+          for(let i=0;i<3;i++){
+            const clip=encodeBackfireClip([mono],24000,starts[i],.32);
+            fs.writeFileSync('/tmp/backfire-'+(i+1)+'.wav',Buffer.from(clip.bytes));
+          }
+          fs.writeFileSync('assets/audio/ab160/backfire-source.json',JSON.stringify({title:'Backfiring Motorbike Pass',author:'mudflea2',license:'CC0 1.0',source:'https://sfxfree.com/sound/fs-705363-backfiring-motorbike-pass',processing:'Automatic transient candidates, normalized and faded. Not verified as AB160 or individually auditioned.',startsSeconds:starts},null,2)+'\n');
+          JS
+          for i in 1 2 3; do
+            ffmpeg -v error -y -i "/tmp/backfire-$i.wav" -codec:a libmp3lame -b:a 64k "assets/audio/ab160/backfire-$i.mp3"
+            test -s "assets/audio/ab160/backfire-$i.mp3"
+          done
+      - name: Publish only the game audio assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/audio/ab160/backfire-1.mp3 assets/audio/ab160/backfire-2.mp3 assets/audio/ab160/backfire-3.mp3 assets/audio/ab160/backfire-source.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Import CC0 recorded motorcycle audio candidates'
+          git push origin HEAD:main
