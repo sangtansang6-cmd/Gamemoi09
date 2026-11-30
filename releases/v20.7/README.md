@@ -1,0 +1,39 @@
+# Tuyên Quang City V20.7 — Đầu bếp & phục vụ
+
+Gặp anh Hùng tại Trung tâm việc làm, nhận ca và vào Nhà hàng Thành Tuyên. Nhận phiếu, chọn đúng khay món và đồ uống, phục vụ đúng bàn rồi về quầy nhận 520 ₫ trong game. Ba phiếu luân phiên theo số ca hoàn tất.
+
+# Tuyên Quang City V20.6 — Tư vấn viên showroom
+
+Nhận ca tại Trung tâm việc làm. Đến Showroom ô tô Tân Thành, tư vấn cho khách theo ngân sách hoặc mẫu xe mong muốn, đến đúng bục trưng bày rồi gặp anh Phúc để nhận 550 ₫. Hai yêu cầu luân phiên sau mỗi ca hoàn tất.
+
+# Tuyên Quang City — V20.5 Thợ sửa xe
+
+Gặp NPC ở Trung tâm việc làm, chọn phiếu sửa rồi đến Gara Đông Thành. Kiểm tra triệu chứng, chọn bộ phận, sửa xe và quay lại quầy nhận lương.
+
+## V20.4 Bus Career
+
+Open-world 3D city roleplay game for web browsers. Static web version extended from V20.3.
+
+V20.4 adds four fictional bus-driver routes with passenger boarding states and a dedicated
+procedural bus. Vehicles purchased or granted by an NPC are now persistent garage ownership:
+open CityOS → Gara to call any owned vehicle near the player without returning to the NPC.
+
+## Run locally
+
+Run `python3 -m http.server 8080` in this directory, then open http://localhost:8080/. For PWA/offline deployment, use HTTPS.
+
+## Play
+
+Visit the NPC at Trung tâm việc làm → Giao hàng chuyên nghiệp. Choose an order, follow the GPS, stop and exit your vehicle at each location, hand over the parcel and return to validate the order. Payment is fictional in-game currency.
+
+Existing taxi careers and saved progress remain compatible. The original quick courier activity is still available.
+
+For trucking, talk to the jobs NPC and choose one of four contracts. A free fictional work truck is assigned at a clear parking location nearby. Stop beside each GPS destination, load cargo, deliver it, and return to sign off. Cargo is visible in the model and changes arcade acceleration. The truck is not sold at the showroom.
+
+## Test
+
+`node --test tests/*.test.mjs` with Node 22 or later.
+
+## Assets
+
+The V20.2 logo and app icons are in assets/branding. Read assets/PREMIUM-LICENSES.txt for third-party model terms. On public GitHub, the Bugatti GLB is omitted from this release snapshot until its license is verified; the game uses a fallback if an optional model cannot be loaded.
