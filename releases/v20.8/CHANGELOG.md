@@ -1,0 +1,39 @@
+# Tuyên Quang City V20.8 — Nông nghiệp An Bình
+
+Nhận ca tại Trung tâm việc làm. Gặp bác Tư lấy giống, gieo và tưới tại ruộng hợp tác xã. Chờ cây chín trong lúc chơi, thu hoạch và giao cho cô Hoa tại Chợ quê An Bình để nhận 540 ₫. Ba vụ luân phiên là lúa, rau cải và ngô. Ruộng hợp đồng tách khỏi ba luống cá nhân.
+
+# Tuyên Quang City V20.7 — Đầu bếp & phục vụ
+
+Gặp anh Hùng tại Trung tâm việc làm, nhận ca và vào Nhà hàng Thành Tuyên. Nhận phiếu, chọn đúng khay món và đồ uống, phục vụ đúng bàn rồi về quầy nhận 520 ₫ trong game. Ba phiếu luân phiên theo số ca hoàn tất.
+
+# Tuyên Quang City V20.6 — Tư vấn viên showroom
+
+Nhận ca tại Trung tâm việc làm. Đến Showroom ô tô Tân Thành, tư vấn cho khách theo ngân sách hoặc mẫu xe mong muốn, đến đúng bục trưng bày rồi gặp anh Phúc để nhận 550 ₫. Hai yêu cầu luân phiên sau mỗi ca hoàn tất.
+
+# Changelog
+
+## V20.5 — Thợ sửa xe
+
+- Ba phiếu sửa tại Gara Đông Thành. Người chơi chọn bộ phận theo triệu chứng, chọn thao tác sửa và nhận lương ở quầy. Ca bảo dưỡng từ bản V20.4 tiếp tục theo mức công cũ.
+
+## V20.4 — Bus Career & CityOS Garage Call
+
+- Four fictional bus routes with four GPS stops, passenger boarding/alighting state and one-time wages.
+- Original procedural city bus with windows, four wheels, door framing and visible passenger silhouettes.
+- Purchased or NPC-granted vehicles stay in the personal garage list; CityOS can call an owned vehicle near the player at any time after the first NPC transaction.
+- Existing taxi, delivery and truck careers remain compatible; old saves migrate without changing the save key or schema.
+
+## V20.3 — Truck Career Edition
+
+- Four freight contracts, dedicated work truck, three controlled stops and fictional payout.
+- Original procedural 3D truck, wheels, lights and visible load; heavier arcade handling when loaded.
+- Saved route, stage and truck ownership; compatible with taxi and delivery careers.
+- Updated PWA version and retained logo.
+
+## V20.2 — Delivery Career Edition
+
+- Five delivery orders with dedicated recipients, parcel labels, three handoffs and pay of 300–420 fictional ₫.
+- GPS, contextual action labels, CityOS NPC status notifications, completed-order counter and save migration.
+- Original Tuyên Quang City logo, 192px and 512px app icons, branded intro and new offline cache.
+- Previous taxi routes and careers remain available. No schema or storage-key reset.
+- 21/21 Node logic tests; full JavaScript syntax checks. Browser executable unavailable, so WebGL/Safari device validation remains pending.
