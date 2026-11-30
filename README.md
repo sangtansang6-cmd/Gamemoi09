@@ -23,3 +23,8 @@ Trạng thái: đã giải nén 106 tệp nguồn V20.0.2 từ ZIP có SHA-256 �
 - [V20.2 Delivery Career — toàn bộ mã nguồn web và test](releases/v20.2/)
 - V20.2 phát triển trực tiếp từ V20.1; thư mục phiên bản riêng giữ nguyên bản online cũ ở gốc repository. Logo và 5 đơn giao hàng nằm trong snapshot.
 - Các lần phát hành tiếp theo phải có test, mã nguồn cập nhật, phiên bản và changelog; không commit bí mật hay tài nguyên chưa rõ quyền phân phối.
+
+## Snapshot phát hành V20.3
+
+- [V20.3 Truck Career — mã nguồn, logo và test](releases/v20.3/)
+- Bốn hợp đồng vận tải, xe tải 3D nguyên bản, kiện hàng và tính năng lưu tiến trình. Giữ nguyên các snapshot và bản online cũ.

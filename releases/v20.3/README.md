@@ -1,0 +1,23 @@
+# Tuyên Quang City — V20.3 Truck Career
+
+Open-world 3D city roleplay game for web browsers. Static web version extended from V20.2.
+
+## Run locally
+
+Run `python3 -m http.server 8080` in this directory, then open http://localhost:8080/. For PWA/offline deployment, use HTTPS.
+
+## Play
+
+Visit the NPC at Trung tâm việc làm → Giao hàng chuyên nghiệp. Choose an order, follow the GPS, stop and exit your vehicle at each location, hand over the parcel and return to validate the order. Payment is fictional in-game currency.
+
+Existing taxi careers and saved progress remain compatible. The original quick courier activity is still available.
+
+For trucking, talk to the jobs NPC and choose one of four contracts. A free fictional work truck is assigned at a clear parking location nearby. Stop beside each GPS destination, load cargo, deliver it, and return to sign off. Cargo is visible in the model and changes arcade acceleration. The truck is not sold at the showroom.
+
+## Test
+
+`node --test tests/*.test.mjs` with Node 22 or later.
+
+## Assets
+
+The V20.2 logo and app icons are in assets/branding. Read assets/PREMIUM-LICENSES.txt for third-party model terms. On public GitHub, the Bugatti GLB is omitted from this release snapshot until its license is verified; the game uses a fallback if an optional model cannot be loaded.
