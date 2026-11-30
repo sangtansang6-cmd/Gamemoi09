@@ -27,6 +27,26 @@ await writeFile(join(out,'assets/manifest.json'),JSON.stringify({...manifest,ass
 await copy('assets/PREMIUM-LICENSES.txt',true);
 await copy('assets/branding/tq-city-icon-192.png');
 await copy('assets/branding/tq-city-logo-512.png');
+ // iOS Home Screen uses apple-touch-icon independently of the manifest.
+ const iosIcon=join(out,'assets/branding/tq-city-icon-192.png');
+ const png=await readFile(iosIcon);
+ if(png.length<24||png.readUInt32BE(16)!==192||png.readUInt32BE(20)!==192)throw Error('Invalid iOS icon dimensions');
+ await copyFile(iosIcon,join(out,'apple-touch-icon.png'));
+ await copyFile(iosIcon,join(out,'apple-touch-icon-precomposed.png'));
+ const indexPath=join(out,'index.html');
+ let index=await readFile(indexPath,'utf8');
+ index=index.replace(/<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*>\s*/gi,'');
+ index=index.replace('</head>','<link rel="apple-touch-icon" sizes="192x192" href="/apple-touch-icon.png">\n<meta name="apple-mobile-web-app-title" content="TQ City">\n</head>');
+ if(!index.includes('href="/apple-touch-icon.png"'))throw Error('Missing iOS icon tag');
+ await writeFile(indexPath,index);
+ // New cache revision for installed clients; preserve localStorage and saved game data.
+ const swPath=join(out,'sw.js'),saveUiPath=join(out,'save-center-ui.js');
+ const oldSw=await readFile(swPath,'utf8'),cacheMatch=oldSw.match(/const CACHE\s*=\s*'([^']+)'/);
+ if(!cacheMatch)throw Error('Missing PWA cache name');
+ const oldCache=cacheMatch[1],newCache=oldCache+'-ios-icon1';
+ await writeFile(swPath,oldSw.replace(oldCache,newCache).replace('const CORE = [',"const CORE = [ './apple-touch-icon.png', './apple-touch-icon-precomposed.png',"));
+ await writeFile(saveUiPath,(await readFile(saveUiPath,'utf8')).replace(oldCache,newCache));
+ console.log('Verified iOS Home Screen icon: /apple-touch-icon.png (192x192 PNG)');
 const audioCredit='assets/audio/ab160/backfire-source.json';
 if(await copy(audioCredit,true))for(let i=1;i<=3;i++)await copy('assets/audio/ab160/backfire-'+i+'.mp3',true);
 // Ensure every mandatory PWA path exists; no false successful deployment.
