@@ -17,3 +17,9 @@ Trạng thái: đã giải nén 106 tệp nguồn V20.0.2 từ ZIP có SHA-256 �
 - Người chơi mở cùng URL HTTPS, Menu > Online > Tạo phòng, chia sẻ mã 8 ký tự với người quen. Tối đa 8 người/phòng, không chat công cộng, đồng bộ vị trí xe/nhân vật, không đồng bộ tiền, nhà, kho đồ hay thành tích. Người chơi trong phòng đua chỉ thấy người cùng khu đường đua; chưa có xuất phát đồng bộ hoặc trọng tài đua.
 - Server giữ phòng tạm thời trong RAM, hết hạn sau 45 giây không kết nối. Không lưu tên thật hoặc tài khoản. Nếu server khởi động lại thì tạo phòng mới. Chưa hỗ trợ nhiều instance.
 - `npm run test:online` chạy kiểm thử logic và hai client mô phỏng; kiểm tra hai iPhone thật sau khi có URL HTTPS.
+
+## Snapshot phát hành V20.2
+
+- [V20.2 Delivery Career — toàn bộ mã nguồn web và test](releases/v20.2/)
+- V20.2 phát triển trực tiếp từ V20.1; thư mục phiên bản riêng giữ nguyên bản online cũ ở gốc repository. Logo và 5 đơn giao hàng nằm trong snapshot.
+- Các lần phát hành tiếp theo phải có test, mã nguồn cập nhật, phiên bản và changelog; không commit bí mật hay tài nguyên chưa rõ quyền phân phối.
