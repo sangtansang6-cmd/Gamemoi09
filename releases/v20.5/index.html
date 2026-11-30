@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121c25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Khám phá Tuyên Quang City trong một game thế giới mở 3D chạy trên trình duyệt.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/branding/tq-city-icon-192.png">
+<link rel="apple-touch-icon" href="assets/branding/tq-city-icon-192.png">
+<title>Tuyên Quang City V20.5</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="world" aria-label="Tuyên Quang City"></main>
+<div id="healthHud" aria-label="Sức khỏe"><span>♥</span><div><b>SỨC KHỎE <small id="energyLabel">NL 100%</small></b><i><em id="healthFill"></em></i></div></div>
+<div id="compass" aria-label="La bàn"><b id="heading">N</b><span id="roadName">ĐẠI LỘ TÂN TRÀO</span></div>
+<header>
+<div class="status"><span id="task">Đang tải thành phố…</span><span id="wallet"></span></div>
+<div class="tools"><button id="hudMenuToggle" type="button" aria-label="Mở menu game" aria-expanded="false" aria-controls="hudMenuPanel">☰ Menu</button><div id="hudMenuPanel" hidden aria-label="Tùy chọn game"><div class="hud-menu-title">TÙY CHỌN <button id="hudMenuClose" aria-label="Đóng menu">✕</button></div><button id="quick" aria-label="Mở vòng chọn nhanh">◉ Chọn nhanh</button><button id="phone" aria-label="Mở điện thoại CityOS">▣ CityOS</button><button id="festival10" aria-label="Lịch lễ hội">🏮 Lễ hội</button><button id="menu" aria-label="Mở nhiệm vụ">Nhiệm vụ</button><button id="camera11" aria-label="Chọn góc nhìn">◉ Camera</button><button id="pause" aria-label="Tạm dừng">Ⅱ Tạm dừng</button><div class="city-actions09"><button id="lantern09">Đèn lồng</button><button id="photo09">Chụp ảnh</button><button id="rearDeck177" hidden>Mở nắp sau</button></div><div class="vehicle-tools"><button id="signal" aria-label="Đổi xi-nhan">Xi-nhan · Tắt</button><button id="lights" aria-label="Bật hoặc tắt đèn pha">Đèn · Tắt</button><button id="rgb178" hidden>LED hậu · Đỏ</button></div></div></div>
+</header>
+<div class="nav"><canvas id="map" width="132" height="132" aria-label="Bản đồ nhỏ"></canvas><span id="location"></span><span id="clock11"></span><span id="gps11"></span><span id="fps11">— FPS</span><span id="performance" hidden></span></div>
+<div id="build" aria-label="Phiên bản game">V20.5 · NGHỀ THỢ SỬA XE</div>
+<div id="notice" role="status"></div><div id="saveStatus14" role="alert" hidden></div>
+<div id="speedometer" hidden aria-label="Đồng hồ tốc độ"><strong id="speedValue">0</strong><span>KM/H</span><small id="physics179">ĐƯỜNG KHÔ</small><small id="rpm178">0 RPM</small><small id="gear178">Số —</small><div id="rpmTrack178" aria-hidden="true"><i id="rpmFill178"></i></div></div>
+<div id="controls">
+<div class="walk-controls"><div id="stick" aria-label="Cần điều khiển"><i></i></div></div>
+<div class="drive"><button data-key="left" aria-label="Rẽ trái">‹</button><button data-key="right" aria-label="Rẽ phải">›</button></div>
+
+<div class="actions"><div class="on-foot-actions"><button id="jump" aria-label="Nhảy">Nhảy</button><button id="sprint" data-key="sprint">Chạy</button></div><button id="use"></button><div class="drive"><button data-key="back">Phanh / Lùi</button><button data-key="forward" class="primary">Ga</button></div></div>
+</div>
+<div id="viewPanel11" hidden><span>Kéo để xoay · cần / WASD để di chuyển</span><div><button id="upView11" aria-label="Camera lên">↑</button><button id="downView11" aria-label="Camera xuống">↓</button><button id="capture11" hidden>Chụp PNG</button><button id="exitView11">Thoát camera</button></div></div>
+<div id="photoGrid169" hidden aria-hidden="true"></div>
+<div id="photoTools169" hidden aria-label="Cài đặt chụp ảnh"><output id="photoInfo169" aria-live="polite"></output><div class="photoButtons169"><button data-photo169="zoomIn" aria-label="Thu hẹp góc ống kính">Zoom +</button><button data-photo169="zoomOut" aria-label="Mở rộng góc ống kính">Zoom −</button><button data-photo169="left" aria-label="Nghiêng trái">↶ 5°</button><button data-photo169="right" aria-label="Nghiêng phải">↷ 5°</button><button id="photoGridToggle169" data-photo169="grid" aria-pressed="false">Lưới</button><button data-photo169="speed">Tốc độ</button><button data-photo169="reset">Đặt lại</button></div><small>Lưới chỉ để căn ảnh, không xuất vào PNG.</small></div>
+<div id="missionSplash" hidden><span id="missionKicker">NHIỆM VỤ</span><strong id="missionTitle"></strong></div>
+<section id="quickWheel" hidden aria-label="Vòng chọn nhanh">
+<div class="wheel-ring">
+<button id="wheelPhone" class="wheel-item wheel-top">CityOS</button>
+<button id="wheelJobs" class="wheel-item wheel-right">Nhiệm vụ</button>
+<button id="wheelGarage" class="wheel-item wheel-bottom">Gara</button>
+<button id="wheelCharacter" class="wheel-item wheel-left">Nhân vật</button>
+<button id="wheelClose" class="wheel-core"><b>TQ CITY</b><span>ĐÓNG</span></button>
+</div>
+</section>
+<section id="overlay">
+<div class="panel">
+<div id="brandLogo202"><img src="assets/branding/tq-city-logo-512.png" width="512" height="512" alt="Biểu tượng Tuyên Quang City: đèn lồng, núi và cầu trên sông Lô"><div><strong>TUYÊN QUANG</strong><span>CITY</span><small>V20.5 · THỢ SỬA XE</small></div></div>
+<p class="place">TUYÊN QUANG · PHỐ HỘI</p>
+<h1>Đêm hội<br>Thành Tuyên</h1>
+<div id="panelBody"><p>Phố lên đèn. Một đêm khám phá, những con đường rực sắc và cả thành phố chờ bạn.</p><p>Dùng cần bên trái để đi bộ, vuốt bên phải để xoay góc nhìn.</p></div><div id="intro10"><span>CHUYẾN ĐI ĐẦU TIÊN</span><strong>3 dấu kỷ niệm · 300 ₫ trong game</strong><button id="startTour10" class="primary">Bắt đầu đêm hội →</button><div class="intro-shortcuts112"><button id="introStory112">Cốt truyện</button><button id="introGarage112">Gara</button><button id="introClothes112">Nhân vật</button></div></div>
+<div id="studioLayout"><div id="characterPreview" hidden><canvas id="characterCanvas" width="210" height="280" aria-label="Xem trước nhân vật 3D, kéo ngang để xoay"></canvas><span>Kéo để xoay nhân vật</span></div><div id="choices"></div></div>
+<button class="primary" id="close">Vào thành phố tự do</button><a class="backupLink14" href="save-center.html">Quản lý bản lưu / offline</a>
+</div>
+</section>
+<section id="showroomView" hidden aria-label="Xem xe 3D"><div id="showroomDrag" aria-label="Kéo để xoay góc nhìn"></div><div class="showroomHead"><small>THÀNH TUYÊN · STUDIO 360°</small><h2 id="showroomTitle"></h2><p id="showroomStatus" role="status"></p></div><div class="showroomControls"><button id="showroomLeft" aria-label="Xoay trái">↶</button><button id="showroomRight" aria-label="Xoay phải">↷</button><button id="showroomZoomIn" aria-label="Phóng to">＋</button><button id="showroomZoomOut" aria-label="Thu nhỏ">−</button><button id="showroomBack" class="primary">Về quầy NPC</button></div></section>
+<section id="graphicsRecovery" hidden role="alertdialog" aria-labelledby="graphicsRecoveryTitle" aria-describedby="graphicsRecoveryMessage"><div class="recoveryCard15"><p class="place">TUYÊN QUANG CITY · V20.5</p><h2 id="graphicsRecoveryTitle">Khôi phục đồ họa</h2><p id="graphicsRecoveryMessage">Không thể dựng hình 3D.</p><a href="./?safe=1">Mở lại chế độ nhẹ</a><a href="save-center.html">Quản lý bản lưu</a><a href="./">Thử mở lại bình thường</a></div></section>
+<script type="module" src="game.js"></script>
+</body>
+</html>

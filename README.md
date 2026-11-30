@@ -33,3 +33,7 @@ Trạng thái: đã giải nén 106 tệp nguồn V20.0.2 từ ZIP có SHA-256 �
 
 - [V20.4 Bus Career & CityOS Garage Call — mã nguồn, logo và test](releases/v20.4/)
 - Bốn tuyến xe buýt 3D nguyên bản, trạng thái hành khách và lương theo ca. Sau khi mua/nhận xe từ NPC, CityOS có thể gọi xe cá nhân ở mọi nơi; giữ nguyên các snapshot và bản online cũ.
+
+## V20.5 — Thợ sửa xe
+
+[Mã nguồn và kiểm thử V20.5](releases/v20.5/) · Ba phiếu sửa xe tại Gara Đông Thành.
