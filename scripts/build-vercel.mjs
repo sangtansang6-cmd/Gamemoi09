@@ -1,6 +1,12 @@
 import {mkdir, readdir, readFile, writeFile, copyFile, rm, stat} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
-const root=process.cwd(),out=join(root,'dist');
+const repoRoot=process.cwd(),out=join(repoRoot,'dist');
+const releases=(await readdir(join(repoRoot,'releases'),{withFileTypes:true})).filter(e=>e.isDirectory()&&/^v\d+(?:\.\d+)+$/.test(e.name)).map(e=>e.name);
+const compare=(a,b)=>{const x=a.slice(1).split('.').map(Number),y=b.slice(1).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;};
+const version=releases.sort(compare).at(-1);
+if(!version)throw Error('No versioned release found');
+const root=join(repoRoot,'releases',version);
+console.log('Deploying release '+version+' from '+root);
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 async function copy(path,optional=false){
  if(!path||path.includes('..')||path.startsWith('/')||path.includes('\\'))throw Error('Invalid asset path');
@@ -19,10 +25,15 @@ for(const a of manifest.assets){
 await mkdir(join(out,'assets'),{recursive:true});
 await writeFile(join(out,'assets/manifest.json'),JSON.stringify({...manifest,assets:publicAssets},null,2)+'\n');
 await copy('assets/PREMIUM-LICENSES.txt',true);
+await copy('assets/branding/tq-city-icon-192.png');
+await copy('assets/branding/tq-city-logo-512.png');
 const audioCredit='assets/audio/ab160/backfire-source.json';
 if(await copy(audioCredit,true))for(let i=1;i<=3;i++)await copy('assets/audio/ab160/backfire-'+i+'.mp3',true);
 // Ensure every mandatory PWA path exists; no false successful deployment.
 const sw=await readFile(join(out,'sw.js'),'utf8'),core=sw.match(/const CORE = \[([\s\S]*?)\];/);
 if(!core)throw Error('Missing service worker CORE');
 for(const m of core[1].matchAll(/'\.\/([^']*)'/g)){const path=m[1]||'index.html';await stat(join(out,path));}
-console.log('Static game build ready; unverified assets remain local-only.');
+const html=await readFile(join(out,'index.html'),'utf8');
+if(!html.includes('V'+version.slice(1)))throw Error('Release index version mismatch: '+version);
+await writeFile(join(out,'version.json'),JSON.stringify({version:version.toUpperCase()},null,2)+'\n');
+console.log('Static game build ready: '+version+'; unverified assets remain local-only.');
