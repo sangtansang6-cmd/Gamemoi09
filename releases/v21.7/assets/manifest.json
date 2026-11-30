@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "build": "21.1.1",
+  "assets": [
+    {
+      "id": "vehicle-comet-hatch",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/comet-hatch.glb",
+      "license": "Original project asset",
+      "author": "Tuyên Quang City",
+      "lod": 0
+    },
+    {
+      "id": "vehicle-vinh-xanh-suv",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/vinh-xanh-suv.glb",
+      "license": "Original project asset",
+      "author": "Tuyên Quang City",
+      "lod": 0
+    },
+    {
+      "id": "vehicle-hoang-hon-sport",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/hoang-hon-sport.glb",
+      "license": "Original project asset",
+      "author": "Tuyên Quang City",
+      "lod": 0
+    },
+    {
+      "id": "character-mui-gio-citizen",
+      "type": "character",
+      "format": "glb",
+      "path": "assets/characters/mui-gio-citizen.glb",
+      "license": "Original project asset",
+      "author": "Tuyên Quang City",
+      "lod": 0
+    },
+    {
+      "id": "premium-aquila",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/lamborghini-aventador.glb",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "author": "Hari (https://sketchfab.com/Hari31)",
+      "source": "https://sketchfab.com/3d-models/lamborghini-aventador-lp750-4-sv-fec3fec276d240f6b8a660e2a7874435",
+      "sha256": "a898a0262d20b77a5a6ba6a7e90d54e524aec2bde112be8420320ba7db28c642",
+      "lod": 0
+    },
+    {
+      "id": "premium-rosso",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/ferrari-laferrari.glb",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "source": "https://sketchfab.com/3d-models/2014-ferrari-laferrari-8b46fa49718647de846387ef4c1e95b3",
+      "sha256": "97e5e1822ffeeba0c12736d3d4bcb2b8c8f55a1775c526ee7fc9c9882512e1d0",
+      "lod": 0
+    },
+    {
+      "id": "premium-bugatti",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/bugatti-eisenberg.glb",
+      "license": "Unverified — supplied by user",
+      "author": "Unknown",
+      "source": "bugatti-eisenberg-with-texture-glb.zip",
+      "sha256": "b0a44387846e3832097f117e96ec0d6b9842e644a6cf2d061e7ee84b9ef291c2",
+      "lod": 0
+    },
+    {
+      "id": "building-family-house",
+      "type": "building",
+      "format": "glb",
+      "path": "assets/buildings/concept_modern_family_house_with_pool.glb",
+      "license": "CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "author": "Richard O (https://sketchfab.com/bladesmoker)",
+      "source": "https://sketchfab.com/3d-models/concept-modern-family-house-with-pool-ade7caf1843a467a8a82c683c2618949",
+      "sha256": "2c7045da5c77137eec3dd0fe0385738236424fbca12014252434b7080be77d79",
+      "lod": 0
+    },
+    {
+      "id": "bike-ab",
+      "type": "vehicle",
+      "format": "glb",
+      "path": "assets/vehicles/ab160-v18-mobile.glb",
+      "license": "Original project asset — user-provided reference and generated adaptation",
+      "author": "Tuyên Quang City",
+      "sha256": "d5aed68c3695b272eff6c2ebab82f82d7b3bf49218d774410dc6e5fb68945c92",
+      "lod": 1,
+      "optional": true
+    }
+  ]
+}

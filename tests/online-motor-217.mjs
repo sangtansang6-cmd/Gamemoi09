@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:net';
+import {once} from 'node:events';
+import {setTimeout as wait} from 'node:timers/promises';
+const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');const port=probe.address().port;await new Promise(r=>probe.close(r));
+const child=spawn(process.execPath,['online-server.mjs'],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','pipe']});
+const base=`http://127.0.0.1:${port}/api/online/`;let errors='';child.stderr.on('data',b=>errors+=b);
+async function post(action,p){const response=await fetch(base+action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(p),signal:AbortSignal.timeout(3000)});return {status:response.status,data:await response.json()};}
+try{let ready=false;for(let i=0;i<30;i++){try{ready=(await fetch(base+'health',{signal:AbortSignal.timeout(300)})).ok;}catch{}if(ready)break;await wait(100);}assert(ready,'Server did not start: '+errors);const first=(await post('create',{})).data;const all=[first,...(await Promise.all(Array.from({length:7},()=>post('join',{room:first.room})))).map(r=>{assert.equal(r.status,200);return r.data;})];assert.equal(new Set(all.map(p=>p.token)).size,8);assert.equal((await post('join',{room:first.room})).status,400);await Promise.all(all.map((p,i)=>post('sync',{room:p.room,token:p.token,pose:{zone:'city',x:150+i,y:0,z:-15,yaw:0,mode:'walk',cash:500000}})));for(const p of all){const r=await post('sync',{room:p.room,token:p.token,pose:{zone:'hidden',x:1150,y:0,z:0,yaw:0,mode:'walk'}});assert.equal(r.data.count,8);assert.equal(r.data.players.length,7);assert(r.data.players.every(q=>!('token'in q)&&!('cash'in q)));}await post('leave',{room:first.room,token:all[7].token});assert.equal((await post('join',{room:first.room})).status,200);console.log('PASS actual HTTP backend: 8 distinct sessions, ninth rejected, 7 peer poses, no cash/token exposure, leave/rejoin');}finally{child.kill();await once(child,'exit').catch(()=>{});}
