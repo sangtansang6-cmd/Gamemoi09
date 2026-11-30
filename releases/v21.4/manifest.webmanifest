@@ -1,0 +1,16 @@
+{
+  "name": "Tuyên Quang City V21.4",
+  "short_name": "TQ City",
+  "description": "Thế giới mở Tuyên Quang chạy trên trình duyệt.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#101d28",
+  "theme_color": "#121c25",
+  "icons": [
+    {"src":"assets/branding/tq-city-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"assets/branding/tq-city-logo-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
