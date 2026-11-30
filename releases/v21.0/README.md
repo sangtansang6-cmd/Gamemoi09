@@ -1,0 +1,51 @@
+# V21.0 — Career Life Edition
+
+Tại NPC Trung tâm việc làm: Sổ nghề nghiệp, thu nhập từng nghề, 24 phiếu lương / ca hủy gần nhất (6 mỗi trang). Hiển thị lương ca hiện hành và tiến độ; xác nhận hủy ca kiểm tra lại NPC và phiên panel. Hoàn thành hợp lệ ghi phiếu lương đúng một lần; hủy không có lương/XP. 12 nghề, XP, hệ số lương V20.9, tuyến GPS, xe và bản đồ giữ nguyên. Thu nhập ghi nhận từ V21.0; không ước tính lương trước đó. Bản lưu bổ sung careerLedger, giữ khóa/schema hiện có. Không thay đổi giá vật phẩm hay lương cơ bản. PWA cache cập nhật.
+
+# V20.9 — Career Progression
+
+Mỗi nghề trong 12 nghề tích lũy 100 XP mỗi ca hoàn thành, tính từ số ca đã lưu. Gặp NPC tại Trung tâm việc làm → Hồ sơ nghề nghiệp để xem XP, cấp bậc và số ca còn thiếu. Các mốc 0/5/15/30/50 ca có hệ số 100/110/125/140/160%; tự thăng cấp khi hoàn tất ca, lương mới áp dụng ca tiếp theo. Lương tuyến/đơn thực tế được tính theo cấp hiện tại, làm tròn xuống đơn vị tiền game. Hủy ca hoặc chưa hoàn tất không nhận XP. Không đổi khóa hoặc schema lưu. PWA cache V20.9 cập nhật. Không có tài nguyên mới.
+
+# Tuyên Quang City V20.8 — Nông nghiệp An Bình
+
+Nhận ca tại Trung tâm việc làm. Gặp bác Tư lấy giống, gieo và tưới tại ruộng hợp tác xã. Chờ cây chín trong lúc chơi, thu hoạch và giao cho cô Hoa tại Chợ quê An Bình để nhận 540 ₫. Ba vụ luân phiên là lúa, rau cải và ngô. Ruộng hợp đồng tách khỏi ba luống cá nhân.
+
+# Tuyên Quang City V20.7 — Đầu bếp & phục vụ
+
+Gặp anh Hùng tại Trung tâm việc làm, nhận ca và vào Nhà hàng Thành Tuyên. Nhận phiếu, chọn đúng khay món và đồ uống, phục vụ đúng bàn rồi về quầy nhận 520 ₫ trong game. Ba phiếu luân phiên theo số ca hoàn tất.
+
+# Tuyên Quang City V20.6 — Tư vấn viên showroom
+
+Nhận ca tại Trung tâm việc làm. Đến Showroom ô tô Tân Thành, tư vấn cho khách theo ngân sách hoặc mẫu xe mong muốn, đến đúng bục trưng bày rồi gặp anh Phúc để nhận 550 ₫. Hai yêu cầu luân phiên sau mỗi ca hoàn tất.
+
+# Tuyên Quang City — V20.5 Thợ sửa xe
+
+Gặp NPC ở Trung tâm việc làm, chọn phiếu sửa rồi đến Gara Đông Thành. Kiểm tra triệu chứng, chọn bộ phận, sửa xe và quay lại quầy nhận lương.
+
+## V20.4 Bus Career
+
+Open-world 3D city roleplay game for web browsers. Static web version extended from V20.3.
+
+V20.4 adds four fictional bus-driver routes with passenger boarding states and a dedicated
+procedural bus. Vehicles purchased or granted by an NPC are now persistent garage ownership:
+open CityOS → Gara to call any owned vehicle near the player without returning to the NPC.
+
+## Run locally
+
+Run `python3 -m http.server 8080` in this directory, then open http://localhost:8080/. For PWA/offline deployment, use HTTPS.
+
+## Play
+
+Visit the NPC at Trung tâm việc làm → Giao hàng chuyên nghiệp. Choose an order, follow the GPS, stop and exit your vehicle at each location, hand over the parcel and return to validate the order. Payment is fictional in-game currency.
+
+Existing taxi careers and saved progress remain compatible. The original quick courier activity is still available.
+
+For trucking, talk to the jobs NPC and choose one of four contracts. A free fictional work truck is assigned at a clear parking location nearby. Stop beside each GPS destination, load cargo, deliver it, and return to sign off. Cargo is visible in the model and changes arcade acceleration. The truck is not sold at the showroom.
+
+## Test
+
+`node --test tests/*.test.mjs` with Node 22 or later.
+
+## Assets
+
+The V20.2 logo and app icons are in assets/branding. Read assets/PREMIUM-LICENSES.txt for third-party model terms. On public GitHub, the Bugatti GLB is omitted from this release snapshot until its license is verified; the game uses a fallback if an optional model cannot be loaded.
