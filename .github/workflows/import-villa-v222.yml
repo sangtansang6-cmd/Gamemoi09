@@ -1,0 +1,45 @@
+name: Import Villa V22.2
+on:
+  push:
+    branches: [feat/v22-2-luxury-villa-interior]
+    paths: [TQ-City-V22.1-V22.2-Import.zip]
+permissions:
+  contents: write
+concurrency:
+  group: import-v222-villa
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/v22-2-luxury-villa-interior
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and reconstruct exact snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "feat/v22-2-luxury-villa-interior"
+          echo "70a2eb50bcc995a4ecdd1717338343cf22d7388fa9ab57ee78f4e980e922191d  TQ-City-V22.1-V22.2-Import.zip" | sha256sum -c -
+          unzip -p TQ-City-V22.1-V22.2-Import.zip import.py > "$RUNNER_TEMP/tq-import-v222.py"
+          python3 "$RUNNER_TEMP/tq-import-v222.py" TQ-City-V22.1-V22.2-Import.zip
+      - name: Regression, web build and HTTP multiplayer
+        run: |
+          node releases/v22.1/tests/regression.mjs
+          node releases/v22.2/tests/regression.mjs
+          npm run build:vercel
+          node tests/online-motor-217.mjs
+          node -e "if(require('./dist/version.json').version !== 'V22.2') process.exit(1)"
+      - name: Commit verified snapshots on feature branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/v22.1 releases/v22.2
+          git rm TQ-City-V22.1-V22.2-Import.zip
+          git commit -m "Release candidate V22.2: verified townhouse and luxury villa snapshots"
+          git push origin HEAD:refs/heads/feat/v22-2-luxury-villa-interior
