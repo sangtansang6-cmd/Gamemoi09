@@ -1,0 +1,25 @@
+Tuyên Quang City V12.7 — third-party vehicle assets supplied by the user
+
+Lamborghini Aventador LP750-4 SV
+Author: Hari (https://sketchfab.com/Hari31)
+Source: https://sketchfab.com/3d-models/lamborghini-aventador-lp750-4-sv-fec3fec276d240f6b8a660e2a7874435
+License in original GLB metadata: CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Adapted GLB: vehicles/lamborghini-aventador.glb
+Changes: normalized scale/orientation, batched geometry by material and motion group, wheel pivots, distinct light materials; runtime paint and lights. Original geometry and embedded images retained.
+
+2014 Ferrari LaFerrari
+Author: Ddiaz Design (https://sketchfab.com/ddiaz-design)
+Source: https://sketchfab.com/3d-models/2014-ferrari-laferrari-8b46fa49718647de846387ef4c1e95b3
+License in original GLB metadata: CC BY-NC-SA 4.0
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Adapted GLB: vehicles/ferrari-laferrari.glb
+Changes: normalized scale/orientation, batched geometry by material and motion group, wheel pivots, distinct light materials; runtime paint and lights. Original geometry and embedded images retained. This adapted model remains under CC BY-NC-SA 4.0. Use only for noncommercial purposes; redistribution of adapted model must retain the same license and attribution.
+
+License details are from metadata embedded in the two user-provided files. No affiliation with vehicle manufacturers is claimed. Brand/trademark rights are not granted by the asset licenses. The game with the Ferrari asset is intended for noncommercial use. No external model download is needed to play these two cars after deploying the build.
+
+Bugatti Eisenberg (V12.8)
+Source supplied by user: bugatti-eisenberg-with-texture-glb.zip, source/UNTITLED.glb.
+No author, source URL or license was embedded in the GLB or included in the ZIP. License unverified; verify permission before public hosting or redistribution. Original texture bytes retained. Adapted model normalized to 4.5 m, reoriented, separated wheel pivots and assigned light materials. Original animation and imported studio light omitted in runtime; original GLB retained in source-assets. Body recolor tints the original red texture, not an independent full paint replacement. No manufacturer affiliation claimed.
+
+House: Concept Modern Family House With Pool — Richard O (bladesmoker), CC BY 4.0, https://sketchfab.com/3d-models/concept-modern-family-house-with-pool-ade7caf1843a467a8a82c683c2618949 . Original GLB preserved; scaled/repositioned in game.

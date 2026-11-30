@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeMarket,marketRate,restockMarket} from '../market-economy.js';
+import {normalizeRetail,RETAIL,retailOffer,checkout,quoteDiscountedCart} from '../retail.js';
+import {defaultProfile,migrateSave,serializeSave} from '../save.js';
+import {VEHICLE_COUNT} from '../vehicle-limits.js';
+test('stock tiers and new profile',()=>{const p=defaultProfile();assert.equal(retailOffer(p,'supermarket','water').price,12);assert.deepEqual([0,6,7,12,13,24,25,36].map(marketRate),[125,125,110,110,100,100,90,90]);});
+test('real checkout updates only that shop and preserves quoted receipt',()=>{const p=defaultProfile();p.cash=10000;for(let i=0;i<2;i++)assert.ok(checkout(p,'supermarket',{water:10}).ok);assert.equal(retailOffer(p,'supermarket','water').stock,4);assert.equal(retailOffer(p,'supermarket','water').price,15);assert.equal(retailOffer(p,'restaurant','water').stock,24);assert.equal(retailOffer(p,'restaurant','water').price,12);const q=quoteDiscountedCart(p,'supermarket',{water:4});assert.ok(checkout(p,'supermarket',{water:4}).ok);assert.equal(p.life.retail.receipts.at(-1).total,q.total);const restored=migrateSave(serializeSave(p),VEHICLE_COUNT,20).profile;assert.deepEqual(restored.life.retail,p.life.retail);});
+test('unaffordable or out of stock purchase has no side effects',()=>{const p=defaultProfile();const before=JSON.stringify(p);assert.equal(checkout(p,'supermarket',{water:1}).ok,false);assert.equal(JSON.stringify(p),before);p.cash=1000;p.life.retail.market.stock.supermarket.water=1;const snapshot=JSON.stringify(p);assert.equal(checkout(p,'supermarket',{water:2}).ok,false);assert.equal(JSON.stringify(p),snapshot);});
+test('restock time and cap',()=>{const m=normalizeMarket(null,RETAIL);m.stock.supermarket.water=0;assert.equal(restockMarket(m,119),false);assert.equal(restockMarket(m,1),true);assert.equal(m.stock.supermarket.water,6);restockMarket(m,1200);assert.equal(m.stock.supermarket.water,36);assert.equal(m.elapsed,0);});
+test('old receipt and invalid stock migration',()=>{const r=normalizeRetail({inventory:{water:2},receipts:[{shop:'supermarket',items:{water:2},total:24}],market:{stock:{supermarket:{water:-2}},elapsed:999}});assert.equal(r.receipts.length,1);assert.equal(r.market.stock.supermarket.water,24);assert.equal(r.market.elapsed,0);});

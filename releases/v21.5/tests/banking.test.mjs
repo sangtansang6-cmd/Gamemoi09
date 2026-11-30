@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ATM_PLACES,bankQuote,bankAmounts,bankStatement} from '../banking.js';
+import {normalizeLife,transfer,GPS_PLACES,placeById} from '../city-life.js';
+const profile=()=>({cash:2000,life:normalizeLife({balance:500})});
+test('ATM locations available to GPS',()=>{assert.equal(ATM_PLACES.length,3);for(const p of ATM_PLACES){assert.equal(placeById(p.id),p);assert.ok(GPS_PLACES.includes(p));}});
+test('deposit withdrawal preserve total balance',()=>{const p=profile();assert.ok(transfer(p,'deposit',500,'atm-bank').ok);assert.equal(p.cash,1500);assert.equal(p.life.balance,1000);assert.ok(transfer(p,'withdraw',250,'atm-market').ok);assert.equal(p.cash+p.life.balance,2500);assert.equal(p.life.history[0].channel,'atm-bank');});
+test('invalid transactions never mutate balances',()=>{const p=profile(),before=JSON.stringify(p);for(const [t,n,id] of [['deposit',1001,'atm-bank'],['withdraw',501,'atm-bank'],['deposit',-1,'bank'],['deposit',1.2,'bank'],['deposit',1,'fake'],['unknown',1,'bank']])assert.equal(transfer(p,t,n,id).ok,false);assert.equal(JSON.stringify(p),before);});
+test('teller has no ATM cap, legacy account stays intact',()=>{const p=profile();assert.ok(transfer(p,'deposit',2000).ok);assert.equal(p.life.balance,2500);assert.equal(p.cash,0);assert.equal(p.life.history[0].channel,undefined);});
+test('statement and save normalization preserve valid ATM records',()=>{const p=profile();transfer(p,'deposit',100,'atm-bank');transfer(p,'withdraw',50,'atm-market');const l=normalizeLife(p.life);assert.equal(l.balance,550);assert.deepEqual(l.history,p.life.history);assert.equal(bankStatement(l.history,'withdraw').length,1);});
+test('amount menu respects available balance and cap',()=>{const p=profile();assert.equal(bankAmounts(p,'deposit','atm-bank').at(-1),1000);assert.equal(bankAmounts(p,'deposit','bank').at(-1),2000);assert.equal(bankQuote({cash:1,life:{balance:Number.MAX_SAFE_INTEGER}},'deposit',1).ok,false);});
