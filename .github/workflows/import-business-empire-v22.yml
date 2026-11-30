@@ -1,0 +1,44 @@
+name: Import Business Empire V22.0
+on:
+  push:
+    branches: [feat/v22-0-business-empire]
+    paths: [TQ-City-V22.0-Import.zip]
+permissions:
+  contents: write
+concurrency:
+  group: import-v22-business-empire
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/v22-0-business-empire
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and reconstruct exact snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "feat/v22-0-business-empire"
+          echo "ec1bdbca78508cb8837cfaad227c12d954796efa53bf9b5a0a5e45411d5bc22e  TQ-City-V22.0-Import.zip" | sha256sum -c -
+          unzip -p TQ-City-V22.0-Import.zip import.py > "$RUNNER_TEMP/tq-import-v22.py"
+          python3 "$RUNNER_TEMP/tq-import-v22.py" TQ-City-V22.0-Import.zip
+      - name: Regression, web build and HTTP multiplayer
+        run: |
+          node releases/v22.0/tests/regression.mjs
+          npm run build:vercel
+          node tests/online-motor-217.mjs
+          node -e "if(require('./dist/version.json').version !== 'V22.0') process.exit(1)"
+      - name: Commit verified snapshots on feature branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/v21.5 releases/v21.5.1 releases/v21.6 releases/v21.7 releases/v21.8 releases/v21.9 releases/v22.0 tests/online-motor-217.mjs
+          git rm TQ-City-V22.0-Import.zip
+          git commit -m "Import verified V21.5 through V22.0 Business Empire snapshots"
+          git push origin HEAD:refs/heads/feat/v22-0-business-empire
