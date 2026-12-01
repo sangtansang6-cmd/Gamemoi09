@@ -50,6 +50,24 @@ jobs:
           npm run build:vercel
           node tests/online-motor-217.mjs
           node -e "if(require('./dist/version.json').version !== 'V22.4') process.exit(1)"
+      - name: Package cumulative source and web build
+        if: ${{ hashFiles('TQ-City-V22.1-V22.3-Import.zip') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip -qr "$RUNNER_TEMP/Tuyen-Quang-City-V22.4-Source.zip" releases/v22.1 releases/v22.2 releases/v22.3 releases/v22.4 online-server.mjs online-rooms.mjs package.json vercel.json scripts/build-vercel.mjs tests/online-motor-217.mjs staging/v22.4 V22.4-IMPORT.md
+          (cd dist && zip -qr "$RUNNER_TEMP/Tuyen-Quang-City-V22.4-Web-Build.zip" .)
+          unzip -tq "$RUNNER_TEMP/Tuyen-Quang-City-V22.4-Source.zip"
+          unzip -tq "$RUNNER_TEMP/Tuyen-Quang-City-V22.4-Web-Build.zip"
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('TQ-City-V22.1-V22.3-Import.zip') != '' }}
+        with:
+          name: Tuyen-Quang-City-V22.4-verified-candidate
+          path: |
+            ${{ runner.temp }}/Tuyen-Quang-City-V22.4-Source.zip
+            ${{ runner.temp }}/Tuyen-Quang-City-V22.4-Web-Build.zip
+          compression-level: 0
+          if-no-files-found: error
       - name: Commit only verified release snapshots
         if: ${{ hashFiles('TQ-City-V22.1-V22.3-Import.zip') != '' }}
         shell: bash

@@ -56,7 +56,7 @@ for(const f of ['index.html','manifest.webmanifest','save-center.html','account.
  edit(f,s=>s.replace(new RegExp('V'+base.replace('.','\\.')+' · [^<\\n]+','g'),'V22.4 · REALISTIC SUPERMARKET').split('V'+base).join('V22.4'));
 }
 for(const f of readdirSync(join(source,'tests')).filter(x=>x.endsWith('.test.mjs'))){
- edit('tests/'+f,s=>s.split(oldBuild).join(newBuild).split(oldCache).join(newCache).split('\n').map(line=>/assert.*(?:version|build|cache|index|manifest|V22\\?\.)/i.test(line)?line.split('V'+base).join('V22.4').split('V'+base.replace('.','\\.')).join('V22\\.4'):line).join('\n'));
+ edit('tests/'+f,s=>s.split(oldBuild).join(newBuild).split(oldBuild.replace('.','\\.')).join(newBuild.replace('.','\\.')).split(oldCache).join(newCache).split(oldCache.replace('tuyen-quang-city-','')).join(newCache.replace('tuyen-quang-city-','')).split('\n').map(line=>/assert.*(?:version|build|cache|index|manifest|V22\\?\.)/i.test(line)?line.split('V'+base).join('V22.4').split('V'+base.replace('.','\\.')).join('V22\\.4'):line).join('\n'));
 }
 // Only write a fresh destination after every integration anchor has been verified.
 cpSync(source,dest,{recursive:true,errorOnExist:true,force:false});
