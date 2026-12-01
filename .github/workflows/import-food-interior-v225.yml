@@ -1,0 +1,44 @@
+name: Import verified V22.1-V22.5 snapshots
+on:
+  push:
+    branches: [feat/v22-5-restaurant-cafe-interior]
+    paths: [TQ-City-V22.1-V22.5-Import.zip]
+permissions:
+  contents: write
+concurrency:
+  group: import-verified-v225
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/v22-5-restaurant-cafe-interior
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and reconstruct snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "feat/v22-5-restaurant-cafe-interior"
+          echo "41780f7d87e51e4ac8e6fca106f6ee8821777d0eb4ba5297846e5a8339a1285e  TQ-City-V22.1-V22.5-Import.zip" | sha256sum -c -
+          unzip -p TQ-City-V22.1-V22.5-Import.zip import.py > "$RUNNER_TEMP/tq-import-v225.py"
+          python3 "$RUNNER_TEMP/tq-import-v225.py" TQ-City-V22.1-V22.5-Import.zip
+      - name: Regression, static build, and HTTP multiplayer
+        run: |
+          for v in 22.1 22.2 22.3 22.4 22.5; do node releases/v$v/tests/regression.mjs || exit 1; done
+          npm run build:vercel
+          node tests/online-motor-217.mjs
+          node -e "if(require('./dist/version.json').version !== 'V22.5') process.exit(1)"
+      - name: Commit verified snapshots only on feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/v22.1 releases/v22.2 releases/v22.3 releases/v22.4 releases/v22.5
+          git rm TQ-City-V22.1-V22.5-Import.zip
+          git commit -m "Release candidate V22.5: verified restaurant and cafe with prior snapshots"
+          git push origin HEAD:refs/heads/feat/v22-5-restaurant-cafe-interior
